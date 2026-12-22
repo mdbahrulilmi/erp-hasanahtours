@@ -13,7 +13,8 @@
             'open_by_default' => false,
             'items' => [
                 ['label' => 'Pengajuan Produk', 'route' => 'products.proposals.index', 'icon' => 'doc-plus'],
-                ['label' => 'Hitung HPP', 'route' => 'products.hpp', 'icon' => 'calculator'],
+                ['label' => 'Hitung HPP', 'route' => 'products.hpp.index', 'icon' => 'calculator'],
+                ['label' => 'Persetujuan Product', 'route' => 'products.approvals.index', 'icon' => 'shield-check'],
                 ['label' => 'Katalog Paket', 'route' => 'packages.index', 'icon' => 'box'],
                 ['label' => 'Keberangkatan', 'route' => 'departures.index', 'icon' => 'plane'],
             ],
@@ -60,7 +61,6 @@
             'label' => 'Pengendalian',
             'open_by_default' => false,
             'items' => [
-                ['label' => 'Persetujuan Direktur', 'route' => 'director.approvals', 'icon' => 'shield-check'],
                 ['label' => 'Laporan & Analitik', 'route' => 'director.reports', 'icon' => 'bars'],
                 // ['label' => 'Pengaturan Akses', 'route' => 'director.access', 'icon' => 'key'],
             ],
@@ -127,10 +127,10 @@
         <button
             type="button"
             id="toggleAllGroups"
-            title="Lipat / buka semua grup"
+            title="Tutup / Buka semua grup"
             class="px-2 py-1.5 rounded-md bg-white/10 hover:bg-white/15 text-[11px] text-teal-100 shrink-0 transition"
         >
-            Lipat
+            Tutup
         </button>
     </div>
 
@@ -348,7 +348,7 @@
 
         groups.forEach(group => setGroupOpen(group, !anyOpen));
 
-        toggleAllBtn.textContent = anyOpen ? 'Buka' : 'Lipat';
+        toggleAllBtn.textContent = anyOpen ? 'Buka' : 'Tutup';
     });
 
     searchInput?.addEventListener('input', e => {

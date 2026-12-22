@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Pengajuan Produk')
@@ -8,11 +7,33 @@
     @php
         $badgeMap = [
             'draft' => 'bg-slate-100 text-slate-700 border-slate-200',
-            'diajukan' => 'bg-amber-50 text-amber-800 border-amber-200',
-            'menunggu_approval' => 'bg-sky-50 text-sky-800 border-sky-200',
-            'direvisi' => 'bg-orange-50 text-orange-800 border-orange-200',
-            'disetujui' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            'ditolak' => 'bg-red-50 text-red-700 border-red-200',
+            'submitted' => 'bg-amber-50 text-amber-800 border-amber-200',
+            'pending' => 'bg-sky-50 text-sky-800 border-sky-200',
+            'revision' => 'bg-orange-50 text-orange-800 border-orange-200',
+            'approved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            'rejected' => 'bg-red-50 text-red-700 border-red-200',
+            'published' => 'bg-teal-50 text-teal-800 border-teal-200',
+        ];
+
+        $statusLabels = [
+            'draft' => 'Draft',
+            'submitted' => 'Menunggu HPP',
+            'pending' => 'Menunggu Direktur',
+            'revision' => 'Perlu Revisi',
+            'approved' => 'Disetujui',
+            'rejected' => 'Ditolak',
+            'published' => 'Dipublikasikan',
+        ];
+
+        $tabs = [
+            'all' => 'Semua',
+            'draft' => 'Draft',
+            'submitted' => 'Menunggu HPP',
+            'pending' => 'Menunggu Direktur',
+            'revision' => 'Revisi',
+            'approved' => 'Disetujui',
+            'published' => 'Dipublikasikan',
+            'rejected' => 'Ditolak',
         ];
     @endphp
 
@@ -45,11 +66,7 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div class="flex flex-wrap gap-1.5">
-            @foreach ([
-                'all' => 'Semua',
-                'draft' => 'Draft',
-                'diajukan' => 'Diajukan',
-            ] as $key => $label)
+            @foreach ($tabs as $key => $label)
                 @php
                     $activeTab = ($status === '' && $key === 'all') || $status === $key;
                 @endphp
@@ -93,15 +110,13 @@
 
             <tbody class="divide-y divide-[#eaf1ef]">
                 @forelse ($products as $item)
-                    @php
-                        $pub = $item->published_decoded ?? [];
-                    @endphp
-
                     <tr class="hover:bg-[#f9fcfb] align-top">
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 w-128 min-w-64 max-w-128" >
                             <span class="font-mono text-[11px] text-[#033835]">{{ $item->code }}</span>
-                            <p class="font-semibold text-[#0f2422]">{{ $item->title }}</p>
-                            <p class="text-xs text-[#6a827f]">
+                            <p class="font-semibold text-[#0f2422] break-words">
+                                {{ $item->title }}
+                            </p>
+                            <p class="text-xs text-[#6a827f] break-words">
                                 {{ $item->category }} &bull; {{ $item->duration_days }} hari
 
                                 @if ($item->departure_date)
@@ -127,72 +142,71 @@
 
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span class="px-2.5 py-0.5 rounded-full border text-xs font-medium {{ $badgeMap[$item->status] ?? 'bg-slate-100 text-slate-700 border-slate-200' }}">
-                                {{ str_replace('_', ' ', $item->status) }}
+                                {{ $statusLabels[$item->status] ?? ucfirst($item->status) }}
                             </span>
                         </td>
 
                         <td class="px-4 py-3 whitespace-nowrap">
                             @php
                                 $btn = 'inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm cursor-pointer';
-                            @endphp
-
-                            @php
-                                $canMarketingEdit = in_array($item->status, ['draft', 'revisi']);
+                                $canMarketingEdit = in_array($item->status, ['draft', 'revision'], true);
                             @endphp
 
                             <div class="flex items-center justify-end gap-2">
-
                                 @if ($canMarketingEdit)
                                     @if (\Illuminate\Support\Facades\Route::has('products.proposals.submit'))
                                         <form method="POST"
-                                            action="{{ route('products.proposals.submit', $item->id) }}"
-                                            class="m-0"
-                                            onsubmit="return confirm(@js('Ajukan ' . $item->code . ' ke Operasional untuk hitung HPP?'))">
+                                              action="{{ route('products.proposals.submit', $item->id) }}"
+                                              class="m-0"
+                                              onsubmit="return confirm(@js('Ajukan ' . $item->code . ' ke Operasional untuk hitung HPP?'))">
                                             @csrf
                                             @method('PATCH')
 
                                             <button type="submit"
-                                                title="Ajukan ke HPP"
-                                                class="{{ $btn }} inline-flex items-center justify-center p-2 bg-amber-600 text-white hover:bg-amber-700">
+                                                    title="Ajukan ke HPP"
+                                                    class="{{ $btn }} p-2 bg-amber-600 text-white hover:bg-amber-700">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                                                 </svg>
                                             </button>
                                         </form>
                                     @endif
-                                    <button type="button"
-                                        onclick="window.location.href='{{ route('products.proposals.edit', $item->id) }}'"
-                                        title="Edit Draft"
-                                        class="{{ $btn }} inline-flex items-center justify-center p-2 bg-[#033835] text-white hover:bg-[#054e4a]">
+
+                                    <a href="{{ route('products.proposals.edit', $item->id) }}"
+                                       title="Edit Produk"
+                                       class="{{ $btn }} p-2 bg-[#033835] text-white hover:bg-[#054e4a]">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                         </svg>
-                                    </button>
+                                    </a>
                                 @endif
 
                                 @if (\Illuminate\Support\Facades\Route::has('products.proposals.duplicate'))
                                     <form method="POST" action="{{ route('products.proposals.duplicate', $item->id) }}" class="m-0">
                                         @csrf
                                         <button type="submit"
-                                            title="Duplikat"
-                                            class="{{ $btn }} inline-flex items-center justify-center p-2 bg-slate-600 text-white hover:bg-slate-700">
+                                                title="Duplikat"
+                                                class="{{ $btn }} p-2 bg-slate-600 text-white hover:bg-slate-700">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                                             </svg>
                                         </button>
                                     </form>
                                 @endif
 
                                 @if ($canMarketingEdit)
-                                    <form method="POST" action="{{ route('products.proposals.destroy', $item->id) }}" class="m-0"
-                                        onsubmit="return confirm(@js('Hapus ' . $item->code . '?'))">
+                                    <form method="POST"
+                                          action="{{ route('products.proposals.destroy', $item->id) }}"
+                                          class="m-0"
+                                          onsubmit="return confirm(@js('Hapus ' . $item->code . '?'))">
                                         @csrf
                                         @method('DELETE')
+
                                         <button type="submit"
-                                            title="Hapus Draft"
-                                            class="{{ $btn }} inline-flex items-center justify-center p-2 bg-red-600 text-white hover:bg-red-700">
+                                                title="Hapus Produk"
+                                                class="{{ $btn }} p-2 bg-red-600 text-white hover:bg-red-700">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                             </svg>
                                         </button>
                                     </form>
@@ -202,7 +216,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-4 py-10 text-center text-[#6a827f]">
+                        <td colspan="5" class="px-4 py-10 text-center text-[#6a827f]">
                             Belum ada produk. Klik <strong>Ajukan Produk</strong> untuk membuat pengajuan baru.
                         </td>
                     </tr>

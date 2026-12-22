@@ -7,6 +7,8 @@ use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\Product\ProductProposalController;
+use App\Http\Controllers\Product\ProductHppController;
+use App\Http\Controllers\Product\ProductApprovalController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'index'])->name('login');
@@ -15,23 +17,29 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
-    Route::prefix('settings/users')->name('settings.users.')->group(function () {
-        Route::get('/', [UserController::class, 'index'])->name('index');
-        Route::post('/', [UserController::class, 'store'])->name('store');
-        Route::put('/{user}', [UserController::class, 'update'])->name('update');
-        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
-    });
 
-    Route::prefix('settings/access')->name('settings.access.')->group(function () {
-        Route::get('/', [RolePermissionController::class, 'index'])->name('index');
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::prefix('users')->name('users.')->group(function () {
+            Route::get('/', [UserController::class, 'index'])->name('index');
+            Route::post('/', [UserController::class, 'store'])->name('store');
+            Route::put('/{user}', [UserController::class, 'update'])->name('update');
+            Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+        });
+        Route::prefix('access')->name('access.')->group(function () {
+            Route::get('/', [RolePermissionController::class, 'index'])->name('index');
 
-        Route::post('/roles', [RolePermissionController::class, 'storeRole'])->name('roles.store');
-        Route::put('/roles/{role}', [RolePermissionController::class, 'updateRole'])->name('roles.update');
-        Route::delete('/roles/{role}', [RolePermissionController::class, 'destroyRole'])->name('roles.destroy');
-        Route::put('/roles/{role}/permissions', [RolePermissionController::class, 'syncPermissions'])->name('roles.permissions');
+            Route::prefix('roles')->name('roles.')->group(function () {
+                Route::post('/', [RolePermissionController::class, 'storeRole'])->name('store');
+                Route::put('/{role}', [RolePermissionController::class, 'updateRole'])->name('update');
+                Route::delete('/{role}', [RolePermissionController::class, 'destroyRole'])->name('destroy');
+                Route::put('/{role}/permissions', [RolePermissionController::class, 'syncPermissions'])->name('permissions');
+            });
 
-        Route::post('/permissions', [RolePermissionController::class, 'storePermission'])->name('permissions.store');
-        Route::delete('/permissions/{permission}', [RolePermissionController::class, 'destroyPermission'])->name('permissions.destroy');
+            Route::prefix('permissions')->name('permissions.')->group(function () {
+                Route::post('/', [RolePermissionController::class, 'storePermission'])->name('store');
+                Route::delete('/{permission}', [RolePermissionController::class, 'destroyPermission'])->name('destroy');
+            });
+        });
     });
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -75,6 +83,35 @@ Route::middleware('auth')->group(function () {
             Route::patch('/{id}/submit', 'submit')->name('submit');
             Route::post('/{id}/duplicate', 'duplicate')->name('duplicate');
             Route::delete('/{id}', 'destroy')->name('destroy');
+        });
+
+        Route::prefix('hpp')->name('hpp.')->controller(ProductHppController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{proposal}', 'edit')->name('edit');
+            Route::post('/{proposal}', 'update')->name('store');
+        });
+    });
+    Route::prefix('products')->name('products.')->group(function () {
+        Route::prefix('proposals')->name('proposals.')->controller(ProductProposalController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{id}/edit', 'edit')->name('edit');
+            Route::put('/{id}', 'update')->name('update');
+            Route::patch('/{id}/submit', 'submit')->name('submit');
+            Route::post('/{id}/duplicate', 'duplicate')->name('duplicate');
+            Route::delete('/{id}', 'destroy')->name('destroy');
+        });
+
+        Route::prefix('hpp')->name('hpp.')->controller(ProductHppController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{proposal}', 'edit')->name('edit');
+            Route::post('/{proposal}', 'update')->name('store');
+        });
+
+        Route::prefix('approve')->name('approvals.')->controller(ProductApprovalController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{product}', 'show')->name('show');;
         });
     });
 });

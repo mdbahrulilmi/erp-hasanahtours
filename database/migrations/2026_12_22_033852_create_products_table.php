@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -15,17 +16,14 @@ return new class extends Migration {
             $table->unsignedSmallInteger('duration_days')->default(9);
             $table->date('departure_date')->nullable();
 
-            // Penerbangan
             $table->string('airline', 100)->nullable();
             $table->string('departure_city', 100)->nullable();
             $table->string('arrival_city', 100)->nullable();
             $table->string('flight_code', 40)->nullable();
 
-            // Kuota / Slot
             $table->unsignedInteger('quota')->default(40);
             $table->unsignedInteger('filled_slot')->default(0);
 
-            // HPP & Harga Jual per Tipe Kamar
             $table->decimal('price_infant', 15, 2)->default(0);
             $table->decimal('price_quinta', 15, 2)->default(0);
             $table->decimal('price_quad', 15, 2)->default(0);
@@ -33,11 +31,8 @@ return new class extends Migration {
             $table->decimal('price_double', 15, 2)->default(0);
             $table->decimal('price_equipment', 15, 2)->default(0);
 
-            // Detail Tambahan (JSON)
             $table->json('hotels')->nullable();
-            $table->json('hpp_breakdown')->nullable();
 
-            // Media & Dokumen
             $table->string('image_url')->nullable();
             $table->string('itinerary_url')->nullable();
 
@@ -46,10 +41,13 @@ return new class extends Migration {
 
             $table->text('notes')->nullable();
             $table->text('approval_notes')->nullable();
+
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('approved_by')->nullable();
             $table->timestamp('approved_at')->nullable();
+
             $table->json('published')->nullable();
+
             $table->timestamps();
         });
     }
