@@ -144,6 +144,9 @@ class RolePermissionSeeder extends Seeder
             }
         }
 
+        $admin = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin->syncPermissions($allPermissions);
+
         $direktur = Role::firstOrCreate(['name' => 'Direktur', 'guard_name' => 'web']);
         $direktur->syncPermissions($allPermissions);
 
@@ -226,5 +229,7 @@ class RolePermissionSeeder extends Seeder
             'saudi.pengumuman.manage',
             'tugas.view',
         ]);
+
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
     }
 }

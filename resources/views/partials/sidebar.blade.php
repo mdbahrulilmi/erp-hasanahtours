@@ -57,32 +57,36 @@
             ],
         ],
         [
-            'label' => 'Master Data',
-            'open_by_default' => false,
-            'items' => [
-                ['label' => 'Master Maskapai & Rute', 'route' => 'master.airlines', 'icon' => 'plane'],
-                ['label' => 'Master Hotel & Kamar', 'route' => 'master.hotels', 'icon' => 'hotel'],
-                ['label' => 'Master Vendor & Transport', 'route' => 'master.vendors', 'icon' => 'building'],
-                ['label' => 'Master Paket & Dokumen', 'route' => 'master.packages', 'icon' => 'database'],
-            ],
-        ],
-        [
             'label' => 'Pengendalian',
             'open_by_default' => false,
             'items' => [
                 ['label' => 'Persetujuan Direktur', 'route' => 'director.approvals', 'icon' => 'shield-check'],
                 ['label' => 'Laporan & Analitik', 'route' => 'director.reports', 'icon' => 'bars'],
-                ['label' => 'Pengaturan Akses', 'route' => 'director.access', 'icon' => 'key'],
+                // ['label' => 'Pengaturan Akses', 'route' => 'director.access', 'icon' => 'key'],
             ],
         ],
         [
-            'label' => 'Settings & Sistem',
+            'label' => 'Master Data',
             'open_by_default' => false,
             'items' => [
-                ['label' => 'Settings & Users', 'route' => 'settings.users', 'icon' => 'user-cog'],
-                ['label' => 'Pengaturan Perusahaan', 'route' => 'settings.company', 'icon' => 'gear'],
-                ['label' => 'Integrasi & API', 'route' => 'settings.integrations', 'icon' => 'plug'],
-                ['label' => 'Audit Log', 'route' => 'settings.audit', 'icon' => 'history'],
+                ['label' => 'Tipe Paket', 'route' => 'master.package-types.index', 'icon' => 'box'],
+                ['label' => 'Airlines', 'route' => 'master.airlines.index', 'icon' => 'plane'],
+                ['label' => 'Negara', 'route' => 'master.countries.index', 'icon' => 'globe'],
+                ['label' => 'Kota', 'route' => 'master.cities.index', 'icon' => 'map-pin'],
+                ['label' => 'Keberangkatan', 'route' => 'master.departures.index', 'icon' => 'map'],
+                ['label' => 'Tujuan', 'route' => 'master.destinations.index', 'icon' => 'map'],
+                ['label' => 'Hotel', 'route' => 'master.hotels.index', 'icon' => 'hotel'],
+            ],
+        ],
+        [
+            'label' => 'Settings',
+            'open_by_default' => false,
+            'items' => [
+                ['label' => 'User', 'route' => 'settings.users.index', 'icon' => 'user-cog'],
+                ['label' => 'Akses & Role', 'route' => 'settings.access.index', 'icon' => 'key'],
+                // ['label' => 'Pengaturan Perusahaan', 'route' => 'settings.company', 'icon' => 'gear'],
+                // ['label' => 'Integrasi & API', 'route' => 'settings.integrations', 'icon' => 'plug'],
+                // ['label' => 'Audit Log', 'route' => 'settings.audit', 'icon' => 'history'],
             ],
         ],
     ];
@@ -91,7 +95,14 @@
     $isActive = fn (string $route) => \Illuminate\Support\Facades\Route::has($route) && request()->routeIs($route . '*');
 @endphp
 
-<aside class="w-64 shrink-0 h-screen sticky top-0 bg-[#033835] text-white flex flex-col select-none">
+<div id="sidebarOverlay"
+    class="fixed inset-0 z-40 bg-black/50 opacity-0 invisible transition-opacity duration-300 lg:hidden">
+</div>
+
+<aside id="appSidebar"
+    class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] h-dvh bg-[#033835] text-white flex flex-col select-none
+    -translate-x-full transition-transform duration-300 ease-in-out
+    lg:sticky lg:top-0 lg:translate-x-0 lg:w-64 lg:max-w-none lg:h-screen lg:shrink-0">
     <div class="px-4 py-3.5 border-b border-white/10 flex items-center gap-3 shrink-0">
         <div class="w-9 h-9 rounded-lg bg-[#f59e0b] text-white font-bold flex items-center justify-center shrink-0">H</div>
         <div class="min-w-0">
@@ -241,6 +252,15 @@
                                     @case('history')
                                         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>
                                         @break
+                                    @case('globe')
+                                        <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                        @break
+                                    @case('map-pin')
+                                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+                                        @break
+                                    @case('map')
+                                        <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15M9 3.236v15"/>
+                                        @break
                                     @default
                                         <circle cx="12" cy="12" r="3"/>
                                 @endswitch
@@ -262,44 +282,93 @@
 
 <script>
 (() => {
+    const sidebar = document.getElementById('appSidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const openBtn = document.getElementById('openSidebar');
+    const closeBtn = document.getElementById('closeSidebar');
     const searchInput = document.getElementById('sidebarSearch');
     const toggleAllBtn = document.getElementById('toggleAllGroups');
     const groups = Array.from(document.querySelectorAll('#sidebarNav .menu-group'));
 
+    const isMobile = () => window.innerWidth < 1024;
+
+    const openSidebar = () => {
+        sidebar.classList.remove('-translate-x-full');
+        overlay.classList.remove('opacity-0', 'invisible');
+        document.body.classList.add('overflow-hidden');
+    };
+
+    const closeSidebar = () => {
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('opacity-0', 'invisible');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    openBtn?.addEventListener('click', openSidebar);
+    closeBtn?.addEventListener('click', closeSidebar);
+    overlay?.addEventListener('click', closeSidebar);
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeSidebar();
+    });
+
+    window.addEventListener('resize', () => {
+        if (!isMobile()) {
+            sidebar.classList.remove('-translate-x-full');
+            overlay.classList.add('opacity-0', 'invisible');
+            document.body.classList.remove('overflow-hidden');
+        } else {
+            sidebar.classList.add('-translate-x-full');
+        }
+    });
+
     const setGroupOpen = (group, open) => {
         const items = group.querySelector('.group-items');
         const chevron = group.querySelector('.group-chevron');
+
         group.dataset.open = open ? '1' : '0';
         items.classList.toggle('hidden', !open);
         chevron.classList.toggle('-rotate-90', !open);
     };
 
-    groups.forEach((group) => {
+    groups.forEach(group => {
         group.querySelector('.group-toggle')?.addEventListener('click', () => {
             setGroupOpen(group, group.dataset.open !== '1');
         });
     });
 
     toggleAllBtn?.addEventListener('click', () => {
-        const anyOpen = groups.some((g) => g.dataset.open === '1');
-        groups.forEach((g) => setGroupOpen(g, !anyOpen));
+        const anyOpen = groups.some(g => g.dataset.open === '1');
+
+        groups.forEach(group => setGroupOpen(group, !anyOpen));
+
         toggleAllBtn.textContent = anyOpen ? 'Buka' : 'Lipat';
     });
 
-    searchInput?.addEventListener('input', (e) => {
+    searchInput?.addEventListener('input', e => {
         const q = e.target.value.trim().toLowerCase();
-        groups.forEach((group) => {
+
+        groups.forEach(group => {
             const links = Array.from(group.querySelectorAll('.menu-link'));
             let visibleCount = 0;
 
-            links.forEach((link) => {
+            links.forEach(link => {
                 const match = !q || link.dataset.label.includes(q);
+
                 link.classList.toggle('hidden', !match);
+
                 if (match) visibleCount++;
             });
 
             group.classList.toggle('hidden', visibleCount === 0);
+
             if (q) setGroupOpen(group, visibleCount > 0);
+        });
+    });
+
+    document.querySelectorAll('#sidebarNav .menu-link').forEach(link => {
+        link.addEventListener('click', () => {
+            if (isMobile()) closeSidebar();
         });
     });
 })();

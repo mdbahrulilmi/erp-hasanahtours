@@ -6,23 +6,26 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-
+use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(RolePermissionSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Hasanah Admin',
-            'email' => 'hasanah@one.com',
-            'password' => Hash::make("12345678"),
-        ]);
+        $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+
+        $user = User::firstOrCreate(
+            ['email' => 'hasanah@one.com'],
+            [
+                'name' => 'Hasanah Admin',
+                'password' => Hash::make('12345678'),
+            ]
+        );
+
+        $user->syncRoles([$adminRole]);
     }
 }
