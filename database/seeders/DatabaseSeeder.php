@@ -14,7 +14,10 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $this->call(RolePermissionSeeder::class);
+        $this->call([
+            RolePermissionSeeder::class,
+            MasterDataSeeder::class,
+        ]);
 
         $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
 
@@ -22,7 +25,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'hasanah@one.com'],
             [
                 'name' => 'Hasanah Admin',
-                'password' => Hash::make('12345678'),
+                'password' => Hash::make('password'),
             ]
         );
 

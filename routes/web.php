@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RolePermissionController;
+use App\Http\Controllers\Product\ProductProposalController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'index'])->name('login');
@@ -65,12 +66,15 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('products')->name('products.')->group(function () {
-        Route::prefix('proposals')->name('proposals.')->group(function () {
-            Route::get('/', [ProductProposalController::class, 'index'])->name('index');
-            Route::post('/', [ProductProposalController::class, 'store'])->name('store');
-            Route::put('/{id}', [ProductProposalController::class, 'update'])->name('update');
-            Route::patch('/{id}/submit', [ProductProposalController::class, 'submit'])->name('submit');
-            Route::delete('/{id}', [ProductProposalController::class, 'destroy'])->name('destroy');
+        Route::prefix('proposals')->name('proposals.')->controller(ProductProposalController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{id}/edit', 'edit')->name('edit');
+            Route::put('/{id}', 'update')->name('update');
+            Route::patch('/{id}/submit', 'submit')->name('submit');
+            Route::post('/{id}/duplicate', 'duplicate')->name('duplicate');
+            Route::delete('/{id}', 'destroy')->name('destroy');
         });
     });
 });

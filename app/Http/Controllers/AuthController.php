@@ -49,7 +49,7 @@ class AuthController extends Controller
         //     return redirect()->intended(route($defaultRoute));
         // }
 
-        return redirect()->intended('/dashboard');
+        return redirect()->intended('/');
     }
 
     public function destroy(Request $request): RedirectResponse

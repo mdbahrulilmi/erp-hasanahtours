@@ -45,6 +45,7 @@ return new class extends Migration {
         Schema::create('master_hotels', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->foreignId('city_id')->constrained('master_cities')->cascadeOnUpdate()->restrictOnDelete();
             $table->string('distance', 50)->nullable();
             $table->decimal('latitude', 10, 7)->nullable();
             $table->decimal('longitude', 10, 7)->nullable();

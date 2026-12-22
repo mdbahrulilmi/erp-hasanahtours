@@ -12,7 +12,7 @@
             'label' => 'Produk & Keberangkatan',
             'open_by_default' => false,
             'items' => [
-                ['label' => 'Pengajuan Produk', 'route' => 'products.hpp', 'icon' => 'doc-plus'],
+                ['label' => 'Pengajuan Produk', 'route' => 'products.proposals.index', 'icon' => 'doc-plus'],
                 ['label' => 'Hitung HPP', 'route' => 'products.hpp', 'icon' => 'calculator'],
                 ['label' => 'Katalog Paket', 'route' => 'packages.index', 'icon' => 'box'],
                 ['label' => 'Keberangkatan', 'route' => 'departures.index', 'icon' => 'plane'],
@@ -92,7 +92,13 @@
     ];
 
     $resolveUrl = fn (string $route) => \Illuminate\Support\Facades\Route::has($route) ? route($route) : '#';
-    $isActive = fn (string $route) => \Illuminate\Support\Facades\Route::has($route) && request()->routeIs($route . '*');
+    $isActive = function (string $route) {
+        if ($route === 'products.proposals.index') {
+            return request()->routeIs('products.proposals.*');
+        }
+
+        return request()->routeIs($route) || request()->routeIs($route . '.*');
+    };
 @endphp
 
 <div id="sidebarOverlay"
