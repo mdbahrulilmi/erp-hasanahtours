@@ -110,6 +110,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/{proposal}', 'edit')->name('edit');
             Route::post('/{proposal}', 'update')->name('store');
+            Route::get('/{proposal}/templates', [ProductHppController::class, 'templates'])->name('templates');
+            Route::get('/{proposal}/templates/{hppId}', [ProductHppController::class, 'loadTemplate'])
+                ->name('template');
         });
 
         Route::prefix('approvals')->name('approvals.')->controller(ProductApprovalController::class)->group(function () {

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Detail Paket')
-@section('breadcrumb', 'Produk / Catalog Paket / Detail')
+@section('breadcrumb', 'Produk / Katalog Paket / Detail')
 
 @section('content')
     @php
@@ -60,8 +60,63 @@
 
         $isPdfItinerary = $itineraryUrl && preg_match('/\.pdf(\?.*)?$/i', $itineraryUrl);
 
-        $quota = (int) ($product->quota ?? 0);
-        $filledSlot = (int) ($product->filled_slot ?? 0);
+        // JSON rincian kursi terisi per platform (default 0 jika belum ada data)
+        $rawBreakdown = data_get($product, 'filled_breakdown');
+        if (is_string($rawBreakdown)) {
+            $decodedBreakdown = json_decode($rawBreakdown, true);
+            $rawBreakdown = is_array($decodedBreakdown) ? $decodedBreakdown : [];
+        } elseif ($rawBreakdown instanceof \Illuminate\Support\Collection) {
+            $rawBreakdown = $rawBreakdown->toArray();
+        } elseif (!is_array($rawBreakdown)) {
+            $rawBreakdown = [];
+        }
+
+        $rawChannels = data_get($rawBreakdown, 'channels', $rawBreakdown);
+        $channelRows = collect();
+
+        if (is_array($rawChannels)) {
+            if (array_is_list($rawChannels)) {
+                foreach ($rawChannels as $entry) {
+                    if (is_array($entry) && filled($entry['channel'] ?? null)) {
+                        $channelRows->push([
+                            'channel' => (string) $entry['channel'],
+                            'filled'  => max(0, (int) ($entry['filled'] ?? 0)),
+                        ]);
+                    }
+                }
+            } else {
+                foreach ($rawChannels as $key => $val) {
+                    if (in_array((string) $key, ['total_filled', 'quota', 'remaining_quota'], true)) {
+                        continue;
+                    }
+                    if (is_array($val)) {
+                        $label = (string) ($val['channel'] ?? $key);
+                        $count = max(0, (int) ($val['filled'] ?? 0));
+                    } else {
+                        $label = (string) $key;
+                        $count = max(0, (int) $val);
+                    }
+                    $channelRows->push(['channel' => $label, 'filled' => $count]);
+                }
+            }
+        }
+
+        $defaultChannels = ['Website', 'Agen', 'OTA', 'Walk-in'];
+        $channels = collect($defaultChannels)->map(function ($name) use ($channelRows) {
+            $found = $channelRows->first(fn ($r) => strtolower($r['channel']) === strtolower($name));
+            return ['channel' => $name, 'filled' => $found ? $found['filled'] : 0];
+        });
+
+        $extraChannels = $channelRows->filter(function ($r) use ($defaultChannels) {
+            return !in_array(strtolower($r['channel']), array_map('strtolower', $defaultChannels), true);
+        });
+
+        $channels = $channels->concat($extraChannels)->values();
+
+        $quota = max(0, (int) ($product->quota ?? 0));
+        $filledSlot = $product->filled_slot !== null
+            ? max(0, (int) $product->filled_slot)
+            : (int) data_get($rawBreakdown, 'total_filled', $channels->sum('filled'));
         $remainingSlot = max(0, $quota - $filledSlot);
         $fillPercent = $quota > 0 ? min(100, (int) round(($filledSlot / $quota) * 100)) : 0;
 
@@ -109,6 +164,8 @@
             'Tanggal berangkat'  => $departureDate?->translatedFormat('d F Y'),
             'Durasi'             => $product->duration_days ? $product->duration_days . ' hari' : null,
             'Kategori'           => $product->category,
+            'Total kursi'        => number_format($quota) . ' kursi',
+            'Sisa kursi'         => number_format($remainingSlot) . ' kursi',
             'Katalog publik'     => !empty($product->is_catalog_published) ? 'Dipublikasikan' : 'Belum dipublikasikan',
             'Status publikasi'   => !empty($product->published) ? 'Published' : 'Unpublished',
         ];
@@ -121,7 +178,6 @@
         ]);
 
         $card = 'rounded-xl border border-[#dce8e5] bg-white shadow-[0_1px_2px_rgba(15,36,34,0.03)]';
-        $btn = 'inline-flex flex-1 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#033835] sm:flex-none';
     @endphp
 
     <div class="mx-auto max-w-7xl space-y-4">
@@ -226,11 +282,53 @@
                     @endif
 
                     <div class="mb-1.5 mt-3.5 flex justify-between text-xs tabular-nums">
-                        <span class="text-white/75">{{ $filledSlot }} dari {{ $quota }} terisi</span>
-                        <span class="font-semibold">Sisa {{ $remainingSlot }}</span>
+                        <span class="text-white/75">{{ number_format($filledSlot) }} dari {{ number_format($quota) }} terisi</span>
+                        <span class="font-semibold">Sisa {{ number_format($remainingSlot) }}</span>
                     </div>
                     <div class="h-1.5 overflow-hidden rounded-full bg-white/20">
                         <div class="h-full rounded-full bg-[#f59e0b]" style="width: {{ $fillPercent }}%"></div>
+                    </div>
+
+                    <div class="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs tabular-nums">
+                        <div>
+                            <p class="text-[10px] text-white/70">Sisa kursi</p>
+                            <p class="text-sm font-bold text-white">{{ number_format($remainingSlot) }}</p>
+                        </div>
+                        <div class="border-l border-white/15 pl-2.5">
+                            <p class="text-[10px] text-white/70">Total kursi</p>
+                            <p class="text-sm font-bold text-white">{{ number_format($quota) }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Tabel rincian terisi per platform (JSON, default 0) --}}
+                <div class="border-b border-[#eaf1ef] px-4 py-3">
+                    <div class="mb-2 flex items-center justify-between">
+                        <h2 class="text-xs font-semibold uppercase tracking-wide text-[#033835]">Terisi per Platform</h2>
+                        <span class="text-[11px] font-semibold tabular-nums text-[#4d6b68]">
+                            Total: {{ number_format($filledSlot) }}
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-lg border border-[#e3ece9]">
+                        <table class="w-full border-collapse text-left text-xs tabular-nums">
+                            <thead>
+                                <tr class="border-b border-[#e3ece9] bg-[#f7faf9] text-[10px] font-semibold uppercase text-[#6a827f]">
+                                    <th class="px-2.5 py-1.5">Platform</th>
+                                    <th class="px-2.5 py-1.5 text-right">Terisi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#eaf1ef] bg-white">
+                                @foreach ($channels as $row)
+                                    <tr>
+                                        <td class="px-2.5 py-1.5 font-medium text-[#0f2422]">{{ $row['channel'] }}</td>
+                                        <td class="px-2.5 py-1.5 text-right font-semibold text-[#033835]">
+                                            {{ number_format((int) $row['filled']) }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 

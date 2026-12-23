@@ -201,7 +201,6 @@
             <select data-city aria-label="Kota hotel" class="{{ $input }}"></select>
             <div class="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
                 <select data-hotel aria-label="Nama hotel" class="{{ $input }}"></select>
-                <p class="{{ $hint }} break-words empty:hidden" data-info></p>
             </div>
             <button type="button" data-remove aria-label="Hapus hotel" title="Hapus hotel" class="col-start-2 row-start-1 h-9 rounded-lg text-xl leading-none text-red-600 hover:bg-red-50 sm:col-start-3">&times;</button>
         </div>

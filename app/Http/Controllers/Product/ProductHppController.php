@@ -744,4 +744,107 @@ class ProductHppController extends Controller
 
         return [];
     }
+
+    public function templates(Product $proposal)
+    {
+        $templates = DB::table('product_hpps as h')
+            ->join('products as p', 'p.id', '=', 'h.product_id')
+            ->where('h.product_id', '!=', $proposal->id)
+            ->whereNotNull('h.hpp_breakdown')
+            ->whereRaw('h.version = (
+                SELECT MAX(latest.version)
+                FROM product_hpps as latest
+                WHERE latest.product_id = h.product_id
+            )')
+            ->orderByDesc('h.updated_at')
+            ->limit(5)
+            ->select([
+                'h.id',
+                'h.product_id',
+                'h.version',
+                'h.package_code',
+                'h.package_name',
+                'h.status',
+                'h.updated_at',
+                'p.code as product_code',
+                'p.title as product_title',
+            ])
+            ->get();
+
+        return response()->json([
+            'data' => $templates,
+        ]);
+    }
+
+    public function loadTemplate(Product $proposal, int $hppId)
+    {
+        $source = DB::table('product_hpps')
+            ->where('id', $hppId)
+            ->where('product_id', '!=', $proposal->id)
+            ->whereNotNull('hpp_breakdown')
+            ->first();
+
+        abort_if(!$source, 404, 'HPP tersimpan tidak ditemukan.');
+
+        $breakdown = $this->decodeArray($source->hpp_breakdown);
+        $savedBreakdownComponents = $breakdown['components'] ?? [];
+
+        $componentRows = DB::table('product_hpp_components')
+            ->where('product_hpp_id', $source->id)
+            ->get();
+
+        $components = [];
+
+        foreach ($componentRows as $component) {
+            $key = $component->component_code
+                ?: $component->component_name;
+
+            $components[$key] = [
+                'active' => (bool) $component->is_active,
+                'currency' => $component->currency,
+                'rate' => (float) $component->rate,
+            ];
+        }
+
+        if (empty($components)) {
+            foreach ($savedBreakdownComponents as $key => $component) {
+                $components[$key] = [
+                    'active' => (bool) ($component['active'] ?? false),
+                    'currency' => $component['currency'] ?? 'IDR',
+                    'rate' => (float) ($component['rate'] ?? 0),
+                ];
+            }
+        }
+
+        $savedSettings = $breakdown['settings'] ?? [];
+
+        return response()->json([
+            'data' => [
+                'source' => [
+                    'package_code' => $source->package_code,
+                    'package_name' => $source->package_name,
+                    'version' => $source->version,
+                ],
+                'settings' => [
+                    'foc_pax' => $source->foc_pax,
+                    'kurs_usd' => $source->kurs_usd,
+                    'kurs_sar' => $source->kurs_sar,
+                    'nights_madinah' => $source->nights_madinah,
+                    'nights_makkah' => $source->nights_makkah,
+                    'muthawwif_days' => $source->muthawwif_days,
+                    'tl_count' => $source->tl_count,
+                    'tl_fee' => $source->tl_fee,
+                    'tl_allowance' => $source->tl_allowance,
+                    'guide_count' => $source->guide_count,
+                    'guide_fee' => $source->guide_fee,
+                    'guide_allowance' => $source->guide_allowance,
+                    'gross_margin_percent' => $source->gross_margin_percent,
+                    'hpp_profit_rounding' => $source->hpp_profit_rounding,
+                    'publish_rounding' => $source->publish_rounding,
+                    'extra' => $savedSettings,
+                ],
+                'components' => $components,
+            ],
+        ]);
+    }
 }

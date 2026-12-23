@@ -62,7 +62,40 @@
 
     <form id="hppForm" method="POST" action="{{ route('products.hpp.store', $proposal->id) }}" class="space-y-3.5">
         @csrf
+        <section class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2.5">
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wide text-emerald-900">
+                    Gunakan HPP Tersimpan
+                </h2>
+                <p class="mt-1 text-[11px] text-slate-500">
+                    Ambil komponen dan pengaturan dari perhitungan HPP produk lain.
+                    Data produk sumber tidak akan berubah.
+                </p>
+            </div>
 
+            <div class="flex flex-col gap-2 sm:flex-row">
+                <select
+                    id="hpp_template"
+                    class="form-input min-w-0 flex-1"
+                    data-list-url="{{ route('products.hpp.templates', $proposal->id) }}"
+                    data-detail-url="{{ route('products.hpp.template', [$proposal->id, '__HPP_ID__']) }}"
+                    @disabled($isLockedForDirector)
+                >
+                    <option value="">Memuat HPP tersimpan...</option>
+                </select>
+
+                <button
+                    type="button"
+                    id="btnApplyTemplate"
+                    @disabled($isLockedForDirector)
+                    class="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    Gunakan HPP
+                </button>
+            </div>
+
+            <p id="templateMessage" class="text-[11px] text-slate-500" aria-live="polite"></p>
+        </section>
         <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">Identitas Paket &amp; Parameter</h2>
@@ -305,9 +338,6 @@
         <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3">
             <a href="{{ route('products.hpp.index') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</a>
             <div class="flex flex-wrap items-center gap-2">
-                <button type="submit" name="action" value="save_hpp" @disabled($isLockedForDirector) class="rounded-lg border border-[#033835] px-4 py-2 text-xs font-semibold text-[#033835] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-                    Simpan Perhitungan HPP
-                </button>
                 <button type="submit" id="btnSubmitDirector" name="action" value="submit_director" @disabled($isLockedForDirector) class="{{ $hasSavedCalculation ? '' : 'hidden' }} rounded-lg bg-[#033835] px-4 py-2 text-xs font-semibold text-white hover:bg-[#054e4a] disabled:cursor-not-allowed disabled:opacity-50" onclick="return confirm('Kirim perhitungan HPP ini ke Direktur untuk persetujuan?')">
                     Kirim ke Persetujuan Direktur
                 </button>
@@ -340,6 +370,160 @@ document.addEventListener('DOMContentLoaded', function () {
     const btnHitung = document.getElementById('btnHitungSemua');
     const btnSubmitDirector = document.getElementById('btnSubmitDirector');
     const resultSection = document.getElementById('hppResultSection');
+
+    const templateSelect = document.getElementById('hpp_template');
+    const btnApplyTemplate = document.getElementById('btnApplyTemplate');
+    const templateMessage = document.getElementById('templateMessage');
+
+    async function loadHppTemplates() {
+        if (!templateSelect) return;
+
+        try {
+            const response = await fetch(templateSelect.dataset.listUrl, {
+                headers: {
+                    Accept: 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Gagal mengambil daftar HPP tersimpan.');
+            }
+
+            const result = await response.json();
+
+            templateSelect.replaceChildren(
+                new Option('Pilih HPP tersimpan', ''),
+                ...result.data.map(item => new Option(
+                    `${item.product_code} - ${item.product_title} (Versi ${item.version})`,
+                    item.id
+                ))
+            );
+
+            if (!result.data.length) {
+                templateSelect.replaceChildren(
+                    new Option('Belum ada HPP tersimpan dari produk lain', '')
+                );
+            }
+        } catch (error) {
+            templateSelect.replaceChildren(
+                new Option('Gagal memuat HPP tersimpan', '')
+            );
+
+            templateMessage.textContent = error.message;
+        }
+    }
+
+    function setFieldValue(id, value) {
+        const field = document.getElementById(id);
+
+        if (field && value !== null && value !== undefined) {
+            field.value = value;
+        }
+    }
+
+    async function applyHppTemplate() {
+        const hppId = templateSelect?.value;
+
+        if (!hppId) {
+            alert('Pilih HPP tersimpan terlebih dahulu.');
+            return;
+        }
+
+        btnApplyTemplate.disabled = true;
+        btnApplyTemplate.textContent = 'Memuat...';
+        templateMessage.textContent = '';
+
+        try {
+            const url = templateSelect.dataset.detailUrl.replace(
+                '__HPP_ID__',
+                encodeURIComponent(hppId)
+            );
+
+            const response = await fetch(url, {
+                headers: {
+                    Accept: 'application/json'
+                }
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Gagal mengambil detail HPP.');
+            }
+
+            const data = result.data;
+            const settings = data.settings;
+
+            const fields = [
+                'foc_pax',
+                'kurs_usd',
+                'kurs_sar',
+                'nights_madinah',
+                'nights_makkah',
+                'muthawwif_days',
+                'tl_count',
+                'tl_fee',
+                'tl_allowance',
+                'guide_count',
+                'guide_fee',
+                'guide_allowance',
+                'gross_margin_percent',
+                'hpp_profit_rounding',
+                'publish_rounding'
+            ];
+
+            fields.forEach(key => {
+                setFieldValue(key, settings[key]);
+            });
+
+            const componentRows = form.querySelectorAll(
+                'tbody tr[data-component-key]'
+            );
+
+            componentRows.forEach(row => {
+                const key = row.dataset.componentKey;
+                const saved = Object.entries(data.components).find(
+                    ([savedKey]) => savedKey.toLowerCase() === key.toLowerCase()
+                )?.[1];
+
+                if (!saved) return;
+
+                const checkbox = row.querySelector('input[type="checkbox"]');
+                const currency = row.querySelector('select');
+                const rate = row.querySelector('.hpp-rate');
+
+                if (checkbox) checkbox.checked = saved.active;
+                if (currency) {
+                    const optionExists = [...currency.options].some(
+                        option => option.value === saved.currency
+                    );
+
+                    if (optionExists) {
+                        currency.value = saved.currency;
+                    }
+                }
+
+                if (rate) rate.value = saved.rate;
+            });
+
+            setCalculatedState(false);
+            updateStaffPreviews();
+
+            templateMessage.textContent =
+                `HPP dari ${data.source.package_code || ''} - ${data.source.package_name || ''} versi ${data.source.version} berhasil diterapkan. Silakan hitung ulang.`;
+
+        } catch (error) {
+            templateMessage.textContent = error.message;
+            alert(error.message);
+        } finally {
+            btnApplyTemplate.disabled = false;
+            btnApplyTemplate.textContent = 'Gunakan HPP';
+        }
+    }
+
+    btnApplyTemplate?.addEventListener('click', applyHppTemplate);
+
+    loadHppTemplates();
 
     const get = id => Number(document.getElementById(id)?.value || 0);
     const format = value => 'Rp ' + Math.round(value).toLocaleString('id-ID');
@@ -404,12 +588,21 @@ document.addEventListener('DOMContentLoaded', function () {
         const isHotel = key.includes('hotel') || key.includes('akomodasi') || key.includes('penginapan');
         const isMadinah = key.includes('madinah') || key.includes('medina');
         const isMakkah = key.includes('makkah') || key.includes('mekah') || key.includes('mecca');
+
         const rooms = Math.ceil(pax / occupancy);
 
         if (isHotel && isMadinah) return rooms * nightsMadinah;
         if (isHotel && isMakkah) return rooms * nightsMakkah;
 
-        return getQuantity(component.basis, pax, occupancy, nightsMadinah, nightsMakkah, duration, muthawwifDays);
+        return getQuantity(
+            component.basis,
+            pax,
+            occupancy,
+            nightsMadinah,
+            nightsMakkah,
+            duration,
+            muthawwifDays
+        );
     }
 
     function updateStaffPreviews() {
@@ -470,6 +663,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         form.querySelectorAll('tbody tr[data-component-key]').forEach(row => {
             const checkbox = row.querySelector('input[type="checkbox"]');
+
             if (!checkbox?.checked) return;
 
             const currency = row.querySelector('select')?.value || 'IDR';
@@ -507,10 +701,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const rawHpp = totalCost / paidPax;
             const hpp = roundUp(rawHpp, hppStep);
+
             const profit = roundUp(
                 hpp * (marginPercent / (100 - marginPercent)),
                 hppStep
             );
+
             const publishPrice = roundUp(hpp + profit, publishStep);
 
             const row = resultSection.querySelector(`tr[data-room="${code}"]`);
