@@ -208,4 +208,105 @@ class ProductApprovalController extends Controller
             ->route('products.approvals.index')
             ->with('success', 'Paket berhasil di-approve dan dipublikasikan ke Catalog.');
     }
+
+    public function revision(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'notes' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($product, $validated) {
+            $product = Product::query()
+                ->whereKey($product->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $product->status === 'pending',
+                422,
+                'Paket sudah diproses atau tidak lagi menunggu approval.'
+            );
+
+            $hpp = DB::table('product_hpps')
+                ->where('product_id', $product->id)
+                ->where('status', 'pending')
+                ->orderByDesc('version')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($hpp, 422, 'Data HPP pending tidak ditemukan.');
+
+            $now = now();
+
+            DB::table('product_hpps')
+                ->where('id', $hpp->id)
+                ->update([
+                    'status' => 'revision',
+                    'approval_notes' => $validated['notes'],
+                    'approved_by' => null,
+                    'approved_at' => null,
+                    'updated_at' => $now,
+                ]);
+
+            $product->update([
+                'status' => 'revision',
+                'approval_notes' => $validated['notes'],
+                'approved_by' => null,
+                'approved_at' => null,
+            ]);
+        });
+
+        return redirect()
+            ->route('products.approvals.index')
+            ->with('success', 'Pengajuan HPP berhasil dikembalikan untuk revisi.');
+    }
+
+    public function reject(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'notes' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($product, $validated) {
+            $product = Product::query()
+                ->whereKey($product->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $product->status === 'pending',
+                422,
+                'Paket sudah diproses atau tidak lagi menunggu approval.'
+            );
+
+            $hpp = DB::table('product_hpps')
+                ->where('product_id', $product->id)
+                ->where('status', 'pending')
+                ->orderByDesc('version')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($hpp, 422, 'Data HPP pending tidak ditemukan.');
+
+            $now = now();
+
+            DB::table('product_hpps')
+                ->where('id', $hpp->id)
+                ->update([
+                    'status' => 'rejected',
+                    'approval_notes' => $validated['notes'],
+                    'updated_at' => $now,
+                ]);
+
+            $product->update([
+                'status' => 'rejected',
+                'approval_notes' => $validated['notes'],
+                'is_catalog_published' => false,
+            ]);
+        });
+
+        return redirect()
+            ->route('products.approvals.index')
+            ->with('success', 'Pengajuan HPP berhasil ditolak.');
+    }
 }

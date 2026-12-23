@@ -116,6 +116,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/{product}', 'show')->name('show');
             Route::post('/{product}/approve', 'approve')->name('approve');
+            Route::post('/{product}/revision', 'revision')->name('revision');
+            Route::post('/{product}/reject', 'reject')->name('reject');
         });
 
         Route::prefix('catalog')->name('catalog.')->controller(ProductCatalogController::class)->group(function () {

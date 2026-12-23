@@ -328,122 +328,53 @@
 
         {{-- Panel keputusan --}}
         <aside class="{{ $card }} p-5 space-y-4 lg:sticky lg:top-4">
-            <h2 class="font-bold text-[#0f2422]">
-                Keputusan Direktur
-            </h2>
+            <h2 class="font-bold text-[#0f2422]">Keputusan Direktur</h2>
 
             @if($canApprove)
-
                 <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                     Pengajuan HPP ini menunggu keputusan Direktur.
                 </div>
 
                 @if(\Illuminate\Support\Facades\Route::has('products.approvals.approve'))
-                    <form
-                        method="POST"
-                        action="{{ route('products.approvals.approve', $product->id) }}"
-                        onsubmit="return confirm('Setujui HPP dan publikasikan paket ini ke Catalog?')"
-                        class="space-y-3"
-                    >
+                    <form method="POST" action="{{ route('products.approvals.approve', $product->id) }}" onsubmit="return confirm('Setujui HPP dan publikasikan paket ini ke Catalog?')" class="space-y-3">
                         @csrf
-
                         <label class="flex gap-2 text-sm text-[#4d6b68]">
-                            <input
-                                type="checkbox"
-                                required
-                                class="mt-1 rounded border-[#cadbd7] text-[#033835] focus:ring-[#033835]"
-                            >
-
-                            <span>
-                                Saya sudah memeriksa harga jual, margin, dan seluruh komponen biaya.
-                            </span>
+                            <input type="checkbox" required class="mt-1 rounded border-[#cadbd7] text-[#033835] focus:ring-[#033835]">
+                            <span>Saya sudah memeriksa harga jual, margin, dan seluruh komponen biaya.</span>
                         </label>
-
                         <div>
-                            <label for="approval_notes" class="mb-2 block text-xs font-semibold text-[#6a827f]">
-                                Catatan persetujuan (opsional)
-                            </label>
-
-                            <textarea
-                                id="approval_notes"
-                                name="approval_notes"
-                                rows="3"
-                                class="w-full rounded-lg border border-[#cadbd7] p-3 text-sm focus:border-[#033835] focus:ring-[#033835]"
-                                placeholder="Catatan untuk pengajuan ini..."
-                            >{{ old('approval_notes') }}</textarea>
+                            <label for="approval_notes" class="mb-2 block text-xs font-semibold text-[#6a827f]">Catatan persetujuan (opsional)</label>
+                            <textarea id="approval_notes" name="approval_notes" rows="3" class="w-full rounded-lg border border-[#cadbd7] p-3 text-sm focus:border-[#033835] focus:ring-[#033835]" placeholder="Catatan untuk pengajuan ini...">{{ old('approval_notes') }}</textarea>
                         </div>
-
-                        <button
-                            type="submit"
-                            class="w-full px-4 py-3 rounded-lg bg-[#033835] text-white text-sm font-semibold hover:bg-[#054e4a] transition"
-                        >
-                            Approve & Publish Catalog
-                        </button>
+                        <button type="submit" class="w-full rounded-lg bg-[#033835] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#054e4a]">Approve & Publish Catalog</button>
                     </form>
-                @else
-                    <p class="text-sm text-amber-700">
-                        Route persetujuan belum tersedia.
-                    </p>
                 @endif
 
-                @foreach([
-                    'revise' => [
-                        'Minta revisi',
-                        'Apa yang perlu diperbaiki?',
-                        'border-orange-300 text-orange-800',
-                    ],
-                    'reject' => [
-                        'Tolak pengajuan',
-                        'Mengapa ditolak?',
-                        'border-red-300 text-red-700',
-                    ],
-                ] as $action => [$button, $question, $class])
+                @if(\Illuminate\Support\Facades\Route::has('products.approvals.revision'))
+                    <details class="border-t border-[#eaf1ef] pt-3">
+                        <summary class="cursor-pointer text-sm font-semibold text-orange-700">Minta Revisi</summary>
+                        <form method="POST" action="{{ route('products.approvals.revision', $product->id) }}" onsubmit="return confirm('Kembalikan pengajuan HPP ini untuk diperbaiki?')" class="mt-3 space-y-3">
+                            @csrf
+                            <label for="revision_notes" class="block text-xs text-[#6a827f]">Apa yang perlu diperbaiki?</label>
+                            <textarea id="revision_notes" name="notes" rows="3" required minlength="5" maxlength="2000" class="w-full rounded-lg border border-[#cadbd7] p-3 text-sm focus:border-orange-400 focus:ring-orange-400" placeholder="Tuliskan bagian yang perlu diperbaiki...">{{ old('notes') }}</textarea>
+                            <button type="submit" class="w-full rounded-lg border border-orange-300 px-4 py-2.5 text-sm font-semibold text-orange-800 transition hover:bg-orange-50">Minta Revisi</button>
+                        </form>
+                    </details>
+                @endif
 
-                    @if(\Illuminate\Support\Facades\Route::has("products.approvals.$action"))
-                        <details class="border-t border-[#eaf1ef] pt-3">
-                            <summary class="cursor-pointer text-sm font-semibold">
-                                {{ $button }}
-                            </summary>
-
-                            <form
-                                method="POST"
-                                action="{{ route("products.approvals.$action", $product->id) }}"
-                                class="mt-3 space-y-2"
-                            >
-                                @csrf
-                                @method('PATCH')
-
-                                <label
-                                    for="note-{{ $action }}"
-                                    class="block text-xs text-[#6a827f]"
-                                >
-                                    {{ $question }}
-                                </label>
-
-                                <textarea
-                                    id="note-{{ $action }}"
-                                    name="notes"
-                                    rows="3"
-                                    required
-                                    class="w-full rounded-lg border border-[#cadbd7] p-2 text-sm"
-                                ></textarea>
-
-                                <button
-                                    type="submit"
-                                    class="w-full px-4 py-2 rounded-lg border text-sm font-semibold {{ $class }}"
-                                >
-                                    {{ $button }}
-                                </button>
-                            </form>
-                        </details>
-                    @endif
-                @endforeach
-
+                @if(\Illuminate\Support\Facades\Route::has('products.approvals.reject'))
+                    <details class="border-t border-[#eaf1ef] pt-3">
+                        <summary class="cursor-pointer text-sm font-semibold text-red-700">Tolak Pengajuan</summary>
+                        <form method="POST" action="{{ route('products.approvals.reject', $product->id) }}" onsubmit="return confirm('Yakin ingin menolak pengajuan HPP ini?')" class="mt-3 space-y-3">
+                            @csrf
+                            <label for="reject_notes" class="block text-xs text-[#6a827f]">Alasan penolakan</label>
+                            <textarea id="reject_notes" name="notes" rows="3" required minlength="5" maxlength="2000" class="w-full rounded-lg border border-[#cadbd7] p-3 text-sm focus:border-red-400 focus:ring-red-400" placeholder="Tuliskan alasan penolakan...">{{ old('notes') }}</textarea>
+                            <button type="submit" class="w-full rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">Tolak Pengajuan</button>
+                        </form>
+                    </details>
+                @endif
             @else
-
-                <p class="rounded-lg border p-3 text-sm font-semibold {{ $statusClass }}">
-                    {{ $statusLabel }}
-                </p>
+                <p class="rounded-lg border p-3 text-sm font-semibold {{ $statusClass }}">{{ $statusLabel }}</p>
 
                 @if($product->is_catalog_published)
                     <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
@@ -459,26 +390,22 @@
                 @if($product->approved_at)
                     <div class="text-sm text-[#58706d]">
                         <p>Disetujui pada:</p>
-                        <p class="font-semibold">
-                            {{ \Illuminate\Support\Carbon::parse($product->approved_at)->translatedFormat('d F Y H:i') }}
-                        </p>
+                        <p class="font-semibold">{{ \Illuminate\Support\Carbon::parse($product->approved_at)->translatedFormat('d F Y H:i') }}</p>
                     </div>
                 @endif
 
-                <p class="text-sm text-[#58706d]">
-                    Tidak ada tindakan yang perlu Anda lakukan pada versi ini.
-                </p>
+                @if($product->approval_notes)
+                    <div class="rounded-lg border border-[#dce8e5] bg-[#f8fbfa] p-3">
+                        <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-[#6a827f]">Catatan Keputusan</p>
+                        <p class="whitespace-pre-line text-sm text-[#4d6b68]">{{ $product->approval_notes }}</p>
+                    </div>
+                @endif
 
+                <p class="text-sm text-[#58706d]">Tidak ada tindakan yang perlu Anda lakukan pada versi ini.</p>
             @endif
 
-            <a
-                href="{{ route('products.approvals.index') }}"
-                class="block w-full text-center px-4 py-2.5 rounded-lg border border-[#dce8e5] text-sm font-semibold text-[#4d6b68] hover:bg-[#f3f7f6]"
-            >
-                Kembali ke Daftar
-            </a>
+            <a href="{{ route('products.approvals.index') }}" class="block w-full rounded-lg border border-[#dce8e5] px-4 py-2.5 text-center text-sm font-semibold text-[#4d6b68] hover:bg-[#f3f7f6]">Kembali ke Daftar</a>
         </aside>
-
     </div>
 </div>
 @endsection
