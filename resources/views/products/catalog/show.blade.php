@@ -160,10 +160,6 @@
                                 {{ $product->code }}
                             </span>
                         @endif
-                        <span class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold {{ $statusCls }}">
-                            <span class="h-1.5 w-1.5 rounded-full {{ $statusDot }}"></span>
-                            {{ $statusLabel }}
-                        </span>
                         <span class="inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold {{ $isFinished ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800' }}">
                             {{ $isFinished ? 'Selesai' : 'Aktif' }}
                         </span>
