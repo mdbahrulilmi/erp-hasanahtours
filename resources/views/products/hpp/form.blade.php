@@ -322,6 +322,16 @@
     .form-input{width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;font-size:12px;line-height:1.25;color:#334155;background-color:white}
     .form-input:focus{outline:none;border-color:#0f766e;box-shadow:0 0 0 2px rgba(15,118,110,.1)}
     .form-input:read-only{cursor:not-allowed}
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
 </style>
 
 <script>

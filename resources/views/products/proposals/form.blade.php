@@ -34,6 +34,7 @@
         $heading = 'mb-3 text-sm font-bold text-[#033835]';
         $hint = 'mt-1 text-xs text-[#6a827f]';
         $file = 'block w-full text-xs text-[#4d6b68] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#e6efed] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#033835]';
+        $req = '<span class="text-red-500" aria-hidden="true">*</span>';
     @endphp
 
     <div class="mx-auto max-w-7xl">
@@ -46,6 +47,9 @@
                 @if ($isEdit)
                     <span class="ml-1 inline-block rounded-md bg-[#e6efed] px-2 py-0.5 font-mono text-xs text-[#033835]">{{ $product->code }}</span>
                 @endif
+            </p>
+            <p class="mt-1 text-xs text-[#6a827f]">
+                Kolom bertanda <span class="text-red-500">*</span> wajib diisi.
             </p>
         </div>
 
@@ -74,12 +78,12 @@
 
                         <div class="grid grid-cols-2 gap-3 sm:grid-cols-6">
                             <div class="col-span-2 sm:col-span-4">
-                                <label class="{{ $label }}" for="title">Nama paket</label>
+                                <label class="{{ $label }}" for="title">Nama paket {!! $req !!}</label>
                                 <input id="title" name="title" value="{{ $value('title') }}" required placeholder="Umrah Reguler 9 Hari" class="{{ $input }}">
                             </div>
 
                             <div class="col-span-2">
-                                <label class="{{ $label }}" for="category">Tipe paket</label>
+                                <label class="{{ $label }}" for="category">Tipe paket {!! $req !!}</label>
                                 <select id="category" name="category" required class="{{ $input }}">
                                     <option value="">Pilih tipe</option>
                                     @foreach ($categories as $category)
@@ -89,17 +93,17 @@
                             </div>
 
                             <div class="col-span-2">
-                                <label class="{{ $label }}" for="departure_date">Tanggal berangkat</label>
-                                <input id="departure_date" name="departure_date" type="date" value="{{ $value('departure_date') }}" class="{{ $input }}">
+                                <label class="{{ $label }}" for="departure_date">Tanggal berangkat {!! $req !!}</label>
+                                <input id="departure_date" name="departure_date" type="date" value="{{ $value('departure_date') }}" required class="{{ $input }}">
                             </div>
 
                             <div class="sm:col-span-2">
-                                <label class="{{ $label }}" for="duration_days">Jumlah hari</label>
-                                <input id="duration_days" name="duration_days" type="number" min="1" max="60" value="{{ $value('duration_days', 9) }}" required class="{{ $input }}">
+                                <label class="{{ $label }}" for="duration_days">Jumlah hari {!! $req !!}</label>
+                                <input id="duration_days" name="duration_days" type="number" min="1" max="120" value="{{ $value('duration_days', 0) }}" required class="{{ $input }}">
                             </div>
 
                             <div class="sm:col-span-2">
-                                <label class="{{ $label }}" for="quota">Total kursi</label>
+                                <label class="{{ $label }}" for="quota">Total kursi {!! $req !!}</label>
                                 <input id="quota" name="quota" type="number" min="1" max="5000" value="{{ $value('quota', 30) }}" required class="{{ $input }}">
                             </div>
                         </div>
@@ -116,12 +120,12 @@
                                 ['arrival_city', 'Kota tujuan', $destinations],
                             ] as [$name, $text, $options])
                                 <div>
-                                    <label class="{{ $label }}" for="{{ $name }}">{{ $text }}</label>
+                                    <label class="{{ $label }}" for="{{ $name }}">{{ $text }} {!! $req !!}</label>
 
                                     @if ($options === null)
-                                        <input id="{{ $name }}" name="{{ $name }}" value="{{ $value($name) }}" placeholder="SV823" class="{{ $input }}">
+                                        <input id="{{ $name }}" name="{{ $name }}" value="{{ $value($name) }}" required placeholder="SV823" class="{{ $input }}">
                                     @else
-                                        <select id="{{ $name }}" name="{{ $name }}" class="{{ $input }}">
+                                        <select id="{{ $name }}" name="{{ $name }}" required class="{{ $input }}">
                                             <option value="">Pilih {{ strtolower($text) }}</option>
                                             @foreach ($options as $option)
                                                 <option value="{{ $option->name }}" @selected($value($name) === $option->name)>{{ $option->name }}</option>
@@ -147,16 +151,28 @@
                     <h2 class="text-sm font-bold text-[#033835]">Media dan deskripsi</h2>
 
                     <div>
-                        <label class="{{ $label }}" for="image">Gambar paket</label>
+                        <label class="{{ $label }}" for="image">
+                            Gambar paket
+                            @if (empty($product?->image_url))
+                                {!! $req !!}
+                            @endif
+                        </label>
                         <img id="image_preview" src="{{ $product->image_url ?? '' }}" alt="Pratinjau gambar paket"
                              class="mb-2 aspect-video w-full rounded-lg object-cover {{ !empty($product?->image_url) ? '' : 'hidden' }}">
-                        <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="{{ $file }}">
+                        <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"
+                               @required(empty($product?->image_url)) class="{{ $file }}">
                         <p class="{{ $hint }}">JPG, PNG, WebP. Maksimal 2 MB.</p>
                     </div>
 
                     <div>
-                        <label class="{{ $label }}" for="itinerary">Itinerary</label>
-                        <input id="itinerary" name="itinerary" type="file" accept="application/pdf" class="{{ $file }}">
+                        <label class="{{ $label }}" for="itinerary">
+                            Itinerary
+                            @if (empty($product?->itinerary_url))
+                                {!! $req !!}
+                            @endif
+                        </label>
+                        <input id="itinerary" name="itinerary" type="file" accept="application/pdf"
+                               @required(empty($product?->itinerary_url)) class="{{ $file }}">
                         <p class="{{ $hint }}">PDF. Maksimal 5 MB.</p>
 
                         @if (!empty($product?->itinerary_url))
