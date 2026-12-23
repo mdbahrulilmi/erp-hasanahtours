@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('content')
@@ -8,196 +7,354 @@
         'approved',
         'published',
     ], true);
+
+    $oldOr = function ($key, $default = null) {
+        return old($key, $default);
+    };
+
+    $settings = $settings ?? [];
+    $breakdown = $breakdown ?? [];
+
+    $roomSummary = $breakdown['room_summary'] ?? [];
+    $hasSavedSummary = !empty($roomSummary);
+
+    $savedComponents = $breakdown['components'] ?? [];
+
+    $focPax = $oldOr('foc_pax', $settings['foc_pax'] ?? 0);
+    $durationDays = $oldOr('duration_days', $proposal->duration_days ?? 9);
+    $muthawwifDays = $oldOr('muthawwif_days', $settings['muthawwif_days'] ?? 0);
+
+    $marginPercent = $oldOr(
+        'gross_margin_percent',
+        $settings['gross_margin_percent'] ?? ($hpp->target_margin ?? 20)
+    );
+
+    $hppRounding = $oldOr(
+        'hpp_profit_rounding',
+        $settings['hpp_profit_rounding'] ?? ($hpp->rounding_step ?? 10000)
+    );
+
+    $publishRounding = $oldOr(
+        'publish_rounding',
+        $settings['publish_rounding'] ?? 10000
+    );
+
+    $roomLabels = [
+        'QUINTA' => 'Quinta',
+        'QUAD' => 'Quad',
+        'TRIPLE' => 'Triple',
+        'DOUBLE' => 'Double',
+    ];
+
+    $occupancies = [
+        'QUINTA' => 5,
+        'QUAD' => 4,
+        'TRIPLE' => 3,
+        'DOUBLE' => 2,
+    ];
+
+    $hotelMadinah = $hotelMadinah ?? '';
+    $hotelMakkah = $hotelMakkah ?? '';
 @endphp
 
-<div class="space-y-5">
-    @if (session('success'))
-        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
+<div class="space-y-3.5">
+
+    @if(session('success'))
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-800">
             {{ session('success') }}
         </div>
     @endif
 
-    @if (session('error'))
-        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+    @if(session('error'))
+        <div class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
             {{ session('error') }}
         </div>
     @endif
 
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5">
-        <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Integrated Management System</p>
-            <h1 class="text-xl font-bold text-slate-900">HPP &amp; Pengajuan Produk</h1>
-            <p class="text-xs text-slate-500">
-                Paket:
-                <span class="font-semibold text-slate-700">{{ $proposal->code ?? '-' }}</span>
-                — {{ $proposal->title ?? '-' }}
-                <span class="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                    {{ $proposal->status }}
+    @if($errors->any())
+        <div class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+            <p class="mb-1 font-semibold">Periksa kembali data berikut:</p>
+            <ul class="list-disc space-y-0.5 pl-4">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    {{-- HEADER --}}
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Integrated Management System
                 </span>
-            </p>
+                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                    {{ strtoupper($proposal->status ?? '-') }}
+                </span>
+            </div>
+            <h1 class="text-base font-bold text-slate-900">
+                HPP &amp; Pengajuan Produk —
+                <span class="font-semibold text-slate-700">{{ $proposal->code ?? '-' }}</span>
+                <span class="font-normal text-slate-500">({{ $proposal->title ?? '-' }})</span>
+            </h1>
         </div>
 
         <a href="{{ route('products.hpp.index') }}"
-            class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
-            Kembali ke Daftar
+            class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+            Kembali
         </a>
     </div>
 
-    <form id="hppForm" method="POST" action="{{ route('products.hpp.store', $proposal->id) }}" class="space-y-5">
+    @if($isLockedForDirector)
+        <div class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+            Paket ini sedang dalam proses persetujuan atau sudah disetujui. Perubahan HPP tidak dapat dilakukan.
+        </div>
+    @endif
+
+    <form id="hppForm"
+        method="POST"
+        action="{{ route('products.hpp.store', $proposal->id) }}"
+        class="space-y-3.5">
+
         @csrf
 
-        <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-            <h2 class="text-sm font-semibold text-slate-800">Identitas Paket &amp; Parameter</h2>
+        {{-- IDENTITAS PAKET --}}
+        <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">
+                    Identitas Paket &amp; Parameter
+                </h2>
+                <span class="text-[11px] text-slate-400">
+                    Data dasar dari proposal Marketing
+                </span>
+            </div>
 
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Nama / Kode Paket</label>
-                    <input type="text" name="title" value="{{ old('title', $proposal->title) }}"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" readonly>
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+                <div class="sm:col-span-2">
+                    <label class="form-label">Nama / Kode Paket</label>
+                    <input type="text"
+                        value="{{ $proposal->code }} - {{ $proposal->title }}"
+                        readonly
+                        class="form-input bg-slate-50">
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Target Jumlah Jamaah</label>
-                    <input type="number" id="target_pax" name="target_pax"
-                        value="{{ old('target_pax', $proposal->quota ?? 35) }}"
+                    <label class="form-label">Request By</label>
+                    <input type="text"
+                        value="{{ $proposal->created_by_name ?? auth()->user()->name }}"
+                        readonly
+                        class="form-input bg-slate-50">
+                </div>
+
+                <div>
+                    <label class="form-label">Tgl Keberangkatan</label>
+                    <input type="date"
+                        name="departure_date"
+                        value="{{ $oldOr('departure_date', $proposal->departure_date ? \Illuminate\Support\Carbon::parse($proposal->departure_date)->format('Y-m-d') : '') }}"
+                        class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Kota Keberangkatan</label>
+                    <input type="text"
+                        name="departure_city"
+                        value="{{ $oldOr('departure_city', $proposal->departure_city) }}"
+                        class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Target Jamaah</label>
+                    <input type="number"
+                        id="target_pax"
+                        name="target_pax"
                         min="1"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        value="{{ $oldOr('target_pax', $hpp->target_pax ?? $proposal->quota ?? 35) }}"
+                        class="form-input"
+                        required>
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Malam Madinah</label>
-                    <input type="number" id="nights_madinah" name="nights_madinah"
-                        value="{{ old('nights_madinah', $proposal->nights_madinah ?? 3) }}"
+                    <label class="form-label">FOC (Pax)</label>
+                    <input type="number"
+                        id="foc_pax"
+                        name="foc_pax"
                         min="0"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        value="{{ $focPax }}"
+                        class="form-input">
+                    <p class="form-hint">Dikecualikan dari pembagi</p>
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Keberangkatan</label>
-                    <input type="text" name="departure_city"
-                        value="{{ old('departure_city', $proposal->departure_city) }}"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-
-                <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Kurs SAR → IDR</label>
-                    <input type="number" step="0.01" id="kurs_sar" name="kurs_sar"
-                        value="{{ old('kurs_sar', $proposal->kurs_sar ?? 4300) }}"
-                        min="0"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-
-                <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Malam Makkah</label>
-                    <input type="number" id="nights_makkah" name="nights_makkah"
-                        value="{{ old('nights_makkah', $proposal->nights_makkah ?? 4) }}"
-                        min="0"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-
-                <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Tanggal Keberangkatan</label>
-                    <input type="date" name="departure_date"
-                        value="{{ old('departure_date', optional($proposal->departure_date)->format('Y-m-d')) }}"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-
-                <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Kurs USD → IDR</label>
-                    <input type="number" step="0.01" id="kurs_usd" name="kurs_usd"
-                        value="{{ old('kurs_usd', $proposal->kurs_usd ?? 16000) }}"
-                        min="0"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                </div>
-
-                <div>
-                    <label class="mb-1 block text-[11px] text-slate-500">Durasi Hari</label>
-                    <input type="number" name="duration_days"
-                        value="{{ old('duration_days', $proposal->duration_days ?? 9) }}"
+                    <label class="form-label">Kurs USD → IDR</label>
+                    <input type="number"
+                        id="kurs_usd"
+                        name="kurs_usd"
                         min="1"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        step="0.01"
+                        value="{{ $oldOr('kurs_usd', $hpp->kurs_usd ?? 16000) }}"
+                        class="form-input"
+                        required>
+                </div>
+
+                <div>
+                    <label class="form-label">Kurs SAR → IDR</label>
+                    <input type="number"
+                        id="kurs_sar"
+                        name="kurs_sar"
+                        min="1"
+                        step="0.01"
+                        value="{{ $oldOr('kurs_sar', $hpp->kurs_sar ?? 4300) }}"
+                        class="form-input"
+                        required>
+                </div>
+
+                <div>
+                    <label class="form-label">Durasi (Hari)</label>
+                    <input type="number"
+                        id="duration_days"
+                        name="duration_days"
+                        min="1"
+                        value="{{ $durationDays }}"
+                        class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Madinah (Malam)</label>
+                    <input type="number"
+                        id="nights_madinah"
+                        name="nights_madinah"
+                        min="0"
+                        value="{{ $oldOr('nights_madinah', $hpp->nights_madinah ?? 3) }}"
+                        class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Makkah (Malam)</label>
+                    <input type="number"
+                        id="nights_makkah"
+                        name="nights_makkah"
+                        min="0"
+                        value="{{ $oldOr('nights_makkah', $hpp->nights_makkah ?? 4) }}"
+                        class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Hari Muthowwif</label>
+                    <input type="number"
+                        id="muthawwif_days"
+                        name="muthawwif_days"
+                        min="0"
+                        value="{{ $muthawwifDays }}"
+                        class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Hotel Madinah</label>
+                    <input type="text"
+                        value="{{ $hotelMadinah ?: 'Belum dicantumkan' }}"
+                        readonly
+                        class="form-input bg-slate-50">
+                </div>
+
+                <div>
+                    <label class="form-label">Hotel Makkah</label>
+                    <input type="text"
+                        value="{{ $hotelMakkah ?: 'Belum dicantumkan' }}"
+                        readonly
+                        class="form-input bg-slate-50">
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-1">
+                    <label class="form-label">Maskapai</label>
+                    <input type="text"
+                        value="{{ $proposal->airline ?: 'Belum dicantumkan' }}"
+                        readonly
+                        class="form-input bg-slate-50">
                 </div>
             </div>
         </section>
 
-        <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        {{-- KOMPONEN BIAYA --}}
+        <section class="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-semibold text-slate-800">Komponen Biaya Paket</h2>
-                    <p class="text-[11px] text-slate-400">Data awal diambil dari produk dan master HPP.</p>
+                    <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">
+                        Komponen Biaya Paket
+                    </h2>
+                    <p class="text-[11px] text-slate-400">
+                        Hotel mengikuti proposal Marketing.
+                    </p>
                 </div>
-                <span class="text-[11px] text-slate-400">{{ count($components) }} komponen tersedia</span>
+
+                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                    {{ count($components) }} Komponen
+                </span>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-left text-xs">
+                <table class="w-full min-w-[720px] border-collapse text-left text-xs">
                     <thead>
-                        <tr class="border-b border-slate-200 text-slate-500">
-                            <th class="py-2 pr-2 w-16">Aktif</th>
-                            <th class="py-2 px-2">Komponen</th>
-                            <th class="py-2 px-2">Satuan</th>
-                            <th class="py-2 px-2 w-28">Mata Uang</th>
-                            <th class="py-2 pl-2 w-36 text-right">Tarif per Satuan</th>
+                        <tr class="border-b border-slate-200 text-[11px] text-slate-500">
+                            <th class="w-12 py-1.5">Aktif</th>
+                            <th class="px-2 py-1.5">Komponen</th>
+                            <th class="w-24 px-2 py-1.5">Satuan</th>
+                            <th class="w-24 px-2 py-1.5">Mata Uang</th>
+                            <th class="w-36 py-1.5 pl-2 text-right">Tarif</th>
                         </tr>
                     </thead>
 
                     <tbody class="divide-y divide-slate-100">
-                        @foreach ($components as $idx => $comp)
+                        @foreach($components as $idx => $comp)
                             @php
-                                $isActive = old("components.{$idx}.active", $comp['active']);
-                                $currency = old("components.{$idx}.currency", $comp['currency']);
-                                $rate = old("components.{$idx}.rate", $comp['rate']);
+                                $saved = $savedComponents[$comp['key']] ?? [];
+                                $isActive = old("components.{$idx}.active", $saved['active'] ?? $comp['active']);
+                                $currency = old("components.{$idx}.currency", $saved['currency'] ?? $comp['currency']);
+                                $rate = old("components.{$idx}.rate", $saved['rate'] ?? $comp['rate']);
                             @endphp
 
-                            <tr class="hover:bg-slate-50">
-                                <td class="py-3 pr-2">
+                            <tr class="hover:bg-slate-50"
+                                data-component-key="{{ strtolower($comp['key']) }}"
+                                data-component-basis="{{ strtolower($comp['basis']) }}">
+
+                                <td class="py-1.5">
                                     <input type="hidden" name="components[{{ $idx }}][key]" value="{{ $comp['key'] }}">
                                     <input type="hidden" name="components[{{ $idx }}][basis]" value="{{ $comp['basis'] }}">
-
-                                    <label class="relative inline-flex cursor-pointer items-center">
-                                        <input type="checkbox"
-                                            name="components[{{ $idx }}][active]"
-                                            value="1"
-                                            @checked($isActive)
-                                            class="peer sr-only">
-
-                                        <span class="h-5 w-9 rounded-full bg-slate-300 transition peer-checked:bg-emerald-600"></span>
-                                        <span class="absolute left-0.5 h-4 w-4 rounded-full bg-white shadow transition peer-checked:translate-x-4"></span>
-                                    </label>
+                                    <input type="checkbox"
+                                        name="components[{{ $idx }}][active]"
+                                        value="1"
+                                        @checked($isActive)
+                                        class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                                 </td>
 
-                                <td class="py-3 px-2">
+                                <td class="px-2 py-1.5">
                                     <div class="font-semibold text-slate-800">{{ $comp['label'] }}</div>
-                                    <div class="text-[11px] text-slate-400">{{ $comp['sub'] }}</div>
-
-                                    @if (!empty($comp['description']))
-                                        <div class="mt-1 flex items-start gap-1 text-[11px] font-medium text-emerald-700">
-                                            <span>✓</span>
-                                            <span>{{ $comp['description'] }}</span>
-                                        </div>
-                                    @endif
+                                    <div class="text-[10px] leading-tight text-slate-400">
+                                        {{ $comp['sub'] }}
+                                        @if(!empty($comp['description']))
+                                            <span class="ml-1 font-medium text-emerald-700">· ✓ {{ $comp['description'] }}</span>
+                                        @endif
+                                    </div>
                                 </td>
 
-                                <td class="py-3 px-2 text-slate-600">{{ $comp['basis'] }}</td>
+                                <td class="px-2 py-1.5 text-[11px] text-slate-600">{{ $comp['basis'] }}</td>
 
-                                <td class="py-3 px-2">
+                                <td class="px-2 py-1.5">
                                     <select name="components[{{ $idx }}][currency]"
-                                        class="w-full rounded border border-slate-300 px-2 py-1.5 text-xs">
-                                        @foreach ($comp['currencies'] as $curr)
-                                            <option value="{{ $curr }}" @selected($currency === $curr)>
-                                                {{ $curr }}
-                                            </option>
+                                        class="w-full rounded-md border border-slate-300 px-1.5 py-1 text-xs">
+                                        @foreach($comp['currencies'] as $curr)
+                                            <option value="{{ $curr }}" @selected($currency === $curr)>{{ $curr }}</option>
                                         @endforeach
                                     </select>
                                 </td>
 
-                                <td class="py-3 pl-2">
+                                <td class="py-1.5 pl-2">
                                     <input type="number"
-                                        step="0.01"
-                                        min="0"
                                         name="components[{{ $idx }}][rate]"
                                         value="{{ $rate }}"
-                                        class="hpp-rate w-full rounded border border-slate-300 px-2 py-1.5 text-right text-xs">
+                                        min="0"
+                                        step="0.01"
+                                        class="hpp-rate w-full rounded-md border border-slate-300 px-2 py-1 text-right text-xs">
                                 </td>
                             </tr>
                         @endforeach
@@ -206,153 +363,358 @@
             </div>
         </section>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <section class="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-                <h3 class="text-xs font-semibold text-slate-800">Tour Leader (TL)</h3>
-                <input type="number" id="tl_count" name="tl_count"
-                    value="{{ old('tl_count', $proposal->tl_count ?? 1) }}"
-                    min="0" placeholder="Jumlah TL"
-                    class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs">
+        {{-- TOUR LEADER & PEMBIMBING --}}
+        <div class="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+            <section class="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">Tour Leader (TL)</h2>
+                    <span id="tl_total_preview_card" class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-800">Rp 0</span>
+                </div>
 
-                <input type="number" id="tl_fee" name="tl_fee"
-                    value="{{ old('tl_fee', $proposal->tl_fee ?? 0) }}"
-                    min="0" placeholder="Biaya TL (Rp)"
-                    class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs">
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div>
+                        <label class="form-label">Jumlah TL</label>
+                        <input type="number" id="tl_count" name="tl_count" min="0"
+                            value="{{ $oldOr('tl_count', $hpp->tl_count ?? 1) }}" class="form-input">
+                    </div>
+                    <div>
+                        <label class="form-label">Biaya / Orang (Rp)</label>
+                        <input type="number" id="tl_fee" name="tl_fee" min="0"
+                            value="{{ $oldOr('tl_fee', $hpp->tl_fee ?? 0) }}" class="form-input">
+                    </div>
+                    <div>
+                        <label class="form-label">Uang Saku (Rp)</label>
+                        <input type="number" id="tl_allowance" name="tl_allowance" min="0"
+                            value="{{ $oldOr('tl_allowance', $settings['tl_allowance'] ?? 0) }}" class="form-input">
+                    </div>
+                </div>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-                <h3 class="text-xs font-semibold text-slate-800">Pembimbing</h3>
-                <input type="number" id="guide_count" name="guide_count"
-                    value="{{ old('guide_count', $proposal->guide_count ?? 1) }}"
-                    min="0" placeholder="Jumlah Pembimbing"
-                    class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs">
+            <section class="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">Pembimbing</h2>
+                    <span id="guide_total_preview_card" class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-800">Rp 0</span>
+                </div>
 
-                <input type="number" id="guide_fee" name="guide_fee"
-                    value="{{ old('guide_fee', $proposal->guide_fee ?? 0) }}"
-                    min="0" placeholder="Biaya Pembimbing (Rp)"
-                    class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs">
-            </section>
-
-            <section class="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-                <h3 class="text-xs font-semibold text-slate-800">Pengaturan Harga Publish</h3>
-                <input type="number" id="target_margin" name="target_margin"
-                    value="{{ old('target_margin', $proposal->target_margin ?? 0) }}"
-                    min="0" placeholder="Target Margin / Pax (Rp)"
-                    class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs">
-
-                <input type="number" id="rounding_step" name="rounding_step"
-                    value="{{ old('rounding_step', $proposal->rounding_step ?? 10000) }}"
-                    min="1" placeholder="Pembulatan (Rp)"
-                    class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs">
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div>
+                        <label class="form-label">Jumlah</label>
+                        <input type="number" id="guide_count" name="guide_count" min="0"
+                            value="{{ $oldOr('guide_count', $hpp->guide_count ?? 1) }}" class="form-input">
+                    </div>
+                    <div>
+                        <label class="form-label">Biaya / Orang (Rp)</label>
+                        <input type="number" id="guide_fee" name="guide_fee" min="0"
+                            value="{{ $oldOr('guide_fee', $hpp->guide_fee ?? 0) }}" class="form-input">
+                    </div>
+                    <div>
+                        <label class="form-label">Uang Saku (Rp)</label>
+                        <input type="number" id="guide_allowance" name="guide_allowance" min="0"
+                            value="{{ $oldOr('guide_allowance', $settings['guide_allowance'] ?? 0) }}" class="form-input">
+                    </div>
+                </div>
             </section>
         </div>
 
-        <button type="button" id="btnHitungSemua"
-            class="w-full rounded-lg bg-amber-500 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-amber-600">
+        {{-- PENGATURAN HARGA --}}
+        <section class="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+            <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">Pengaturan Harga Publish</h2>
+
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div>
+                    <label class="form-label">Margin Laba Kotor (%)</label>
+                    <input type="number" id="gross_margin_percent" name="gross_margin_percent"
+                        min="0" max="99.99" step="0.01" value="{{ $marginPercent }}" class="form-input" required>
+                </div>
+                <div>
+                    <label class="form-label">Pembulatan HPP &amp; Laba (Rp)</label>
+                    <input type="number" id="hpp_profit_rounding" name="hpp_profit_rounding"
+                        min="1" value="{{ $hppRounding }}" class="form-input" required>
+                </div>
+                <div>
+                    <label class="form-label">Pembulatan Publish (Rp)</label>
+                    <input type="number" id="publish_rounding" name="publish_rounding"
+                        min="1" value="{{ $publishRounding }}" class="form-input" required>
+                </div>
+            </div>
+        </section>
+
+        {{-- 1. TOMBOL HITUNG PALING BAWAH --}}
+        <button type="button"
+            id="btnHitungSemua"
+            class="w-full rounded-xl bg-amber-500 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-amber-600">
             Hitung HPP Semua Tipe Kamar
         </button>
 
+        {{-- 2. RINGKASAN HPP (HIDDEN SAMPAI TOMBOL HITUNG DIKLIK) --}}
         <section id="hppResultSection"
-            class="hidden scroll-mt-6 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-            <h2 class="text-sm font-semibold text-slate-800">Ringkasan HPP &amp; Harga Publish</h2>
+            class="hidden scroll-mt-4 space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">
+                    Ringkasan HPP &amp; Harga Publish
+                </h2>
+                <span id="calcStatusBadge" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                    Terhitung
+                </span>
+            </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table class="w-full min-w-[640px] text-left text-xs">
                     <thead>
-                        <tr class="border-b border-slate-200 text-slate-500">
-                            <th class="py-2">Tipe Kamar</th>
-                            <th class="py-2">Occupancy</th>
-                            <th class="py-2 text-right">HPP / Pax</th>
-                            <th class="py-2 text-right">Laba Kotor / Pax</th>
-                            <th class="py-2 text-right">Harga Publish</th>
+                        <tr class="border-b border-slate-200 text-[11px] text-slate-500">
+                            <th class="py-1.5">Tipe Kamar</th>
+                            <th class="py-1.5">Occupancy</th>
+                            <th class="py-1.5 text-right">HPP / Pax</th>
+                            <th class="py-1.5 text-right">Laba Kotor / Pax</th>
+                            <th class="py-1.5 text-right">Harga Publish</th>
                         </tr>
                     </thead>
 
                     <tbody class="divide-y divide-slate-100">
-                        @foreach ($roomTypes as $rt)
-                            <tr data-room="{{ $rt['code'] }}">
-                                <td class="py-2.5 font-semibold text-slate-800">{{ $rt['code'] }}</td>
-                                <td class="py-2.5 text-slate-500">{{ $rt['occupancy'] }} pax</td>
-                                <td class="py-2.5 text-right room-hpp">-</td>
-                                <td class="py-2.5 text-right room-margin">-</td>
-                                <td class="py-2.5 text-right font-semibold room-publish">-</td>
+                        @foreach($roomLabels as $code => $label)
+                            <tr data-room="{{ $code }}">
+                                <td class="py-1.5 font-semibold text-slate-800">{{ $label }}</td>
+                                <td class="py-1.5 text-slate-500">{{ $occupancies[$code] }} pax</td>
+                                <td class="room-hpp py-1.5 text-right text-slate-700">
+                                    {{ isset($roomSummary[$code]['hpp']) ? 'Rp '.number_format($roomSummary[$code]['hpp'], 0, ',', '.') : '-' }}
+                                </td>
+                                <td class="room-margin py-1.5 text-right text-slate-700">
+                                    {{ isset($roomSummary[$code]['margin']) ? 'Rp '.number_format($roomSummary[$code]['margin'], 0, ',', '.') : '-' }}
+                                </td>
+                                <td class="room-publish py-1.5 text-right font-bold text-emerald-700">
+                                    {{ isset($roomSummary[$code]['publish_price']) ? 'Rp '.number_format($roomSummary[$code]['publish_price'], 0, ',', '.') : '-' }}
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <button type="submit" name="action" value="save_hpp"
-                    class="rounded-lg border border-[#033835] px-4 py-2.5 text-xs font-semibold text-[#033835] hover:bg-slate-50">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div class="rounded-lg bg-slate-50 px-3 py-2">
+                    <div class="text-[10px] text-slate-500">Total Biaya Tour Leader</div>
+                    <div id="tl_total_preview" class="text-xs font-bold text-slate-800">Rp 0</div>
+                </div>
+                <div class="rounded-lg bg-slate-50 px-3 py-2">
+                    <div class="text-[10px] text-slate-500">Total Biaya Pembimbing</div>
+                    <div id="guide_total_preview" class="text-xs font-bold text-slate-800">Rp 0</div>
+                </div>
+                <div class="rounded-lg bg-slate-50 px-3 py-2">
+                    <div class="text-[10px] text-slate-500">Jamaah Pembayar</div>
+                    <div id="paid_pax_preview" class="text-xs font-bold text-slate-800">0 Pax</div>
+                </div>
+            </div>
+        </section>
+
+        {{-- 3. AKSI SIMPAN & KIRIM KE DIREKTUR (DI BAWAH RINGKASAN) --}}
+        <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <a href="{{ route('products.hpp.index') }}"
+                class="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                Batal
+            </a>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="submit"
+                    name="action"
+                    value="save_hpp"
+                    @disabled($isLockedForDirector)
+                    class="rounded-lg border border-[#033835] px-4 py-2 text-xs font-semibold text-[#033835] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
                     Simpan Perhitungan HPP
                 </button>
 
-                <button type="submit" name="action" value="submit_director"
+                <button type="submit"
+                    id="btnSubmitDirector"
+                    name="action"
+                    value="submit_director"
                     @disabled($isLockedForDirector)
                     onclick="return confirm('Kirim perhitungan HPP ini ke Direktur untuk persetujuan?')"
-                    class="rounded-lg bg-[#033835] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#054e4a] disabled:cursor-not-allowed disabled:opacity-50">
+                    class="hidden rounded-lg bg-[#033835] px-4 py-2 text-xs font-semibold text-white hover:bg-[#054e4a] disabled:cursor-not-allowed disabled:opacity-50">
                     Kirim ke Persetujuan Direktur
                 </button>
             </div>
-        </section>
+        </div>
     </form>
 </div>
 
+<style>
+    .form-label {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 10.5px;
+        font-weight: 500;
+        color: #64748b;
+    }
+
+    .form-hint {
+        margin-top: 2px;
+        font-size: 9.5px;
+        color: #94a3b8;
+    }
+
+    .form-input {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        padding: 6px 9px;
+        font-size: 12px;
+        line-height: 1.25;
+        color: #334155;
+        background-color: white;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #0f766e;
+        box-shadow: 0 0 0 2px rgba(15, 118, 110, .1);
+    }
+
+    .form-input:read-only {
+        cursor: not-allowed;
+    }
+</style>
+
 <script>
-document.getElementById('btnHitungSemua')?.addEventListener('click', () => {
-    const pax = Math.max(1, Number(document.getElementById('target_pax')?.value || 1));
-    const sar = Number(document.getElementById('kurs_sar')?.value || 4300);
-    const usd = Number(document.getElementById('kurs_usd')?.value || 16000);
-    const margin = Number(document.getElementById('target_margin')?.value || 0);
-    const step = Math.max(1, Number(document.getElementById('rounding_step')?.value || 10000));
-
-    let totalIdr = 0;
-
-    document.querySelectorAll('#hppForm .hpp-rate').forEach((input) => {
-        const row = input.closest('tr');
-        const checkbox = row?.querySelector('input[type="checkbox"]');
-
-        if (!checkbox || !checkbox.checked) return;
-
-        const currency = row.querySelector('select')?.value || 'IDR';
-        const rate = Number(input.value || 0);
-        const exchangeRate = currency === 'SAR' ? sar : currency === 'USD' ? usd : 1;
-
-        totalIdr += rate * exchangeRate;
-    });
-
-    const tlTotal =
-        Number(document.getElementById('tl_count')?.value || 0) *
-        Number(document.getElementById('tl_fee')?.value || 0);
-
-    const guideTotal =
-        Number(document.getElementById('guide_count')?.value || 0) *
-        Number(document.getElementById('guide_fee')?.value || 0);
-
-    const hppPerPax = Math.round((totalIdr + tlTotal + guideTotal) / pax);
-    const publishPrice = Math.ceil((hppPerPax + margin) / step) * step;
-
-    const formatRupiah = (value) => {
-        return 'Rp ' + Math.round(value).toLocaleString('id-ID');
-    };
-
-    document.querySelectorAll('#hppResultSection tr[data-room]').forEach((row) => {
-        row.querySelector('.room-hpp').textContent = formatRupiah(hppPerPax);
-        row.querySelector('.room-margin').textContent = formatRupiah(margin);
-        row.querySelector('.room-publish').textContent = formatRupiah(publishPrice);
-    });
-
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('hppForm');
+    const btnHitung = document.getElementById('btnHitungSemua');
+    const btnSubmitDirector = document.getElementById('btnSubmitDirector');
     const resultSection = document.getElementById('hppResultSection');
 
-    resultSection.classList.remove('hidden');
+    const get = id => Number(document.getElementById(id)?.value || 0);
+    const format = value => 'Rp ' + Math.round(value).toLocaleString('id-ID');
+    const roundUp = (value, step) => Math.ceil(value / step) * step;
 
-    requestAnimationFrame(() => {
-        resultSection.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
+    const roomTypes = {
+        QUINTA: 5,
+        QUAD: 4,
+        TRIPLE: 3,
+        DOUBLE: 2
+    };
+
+    function setCalculatedState(calculated) {
+        resultSection?.classList.toggle('hidden', !calculated);
+        btnSubmitDirector?.classList.toggle('hidden', !calculated);
+    }
+
+    function updateStaffPreviews() {
+        const tlTotal = get('tl_count') * (get('tl_fee') + get('tl_allowance'));
+        const guideTotal = get('guide_count') * (get('guide_fee') + get('guide_allowance'));
+        const paidPax = Math.max(0, get('target_pax') - get('foc_pax'));
+
+        document.getElementById('tl_total_preview').textContent = format(tlTotal);
+        document.getElementById('guide_total_preview').textContent = format(guideTotal);
+        document.getElementById('tl_total_preview_card').textContent = format(tlTotal);
+        document.getElementById('guide_total_preview_card').textContent = format(guideTotal);
+        document.getElementById('paid_pax_preview').textContent = paidPax + ' Pax';
+    }
+
+    function calculateHpp() {
+        const pax = get('target_pax');
+        const foc = get('foc_pax');
+        const paidPax = pax - foc;
+
+        if (pax <= 0 || foc < 0 || paidPax <= 0) {
+            alert('Jumlah FOC harus lebih kecil dari target jamaah.');
+            return false;
+        }
+
+        const sar = get('kurs_sar');
+        const usd = get('kurs_usd');
+
+        if (sar <= 0 || usd <= 0) {
+            alert('Kurs SAR dan USD harus lebih besar dari nol.');
+            return false;
+        }
+
+        const marginPercent = get('gross_margin_percent');
+        const hppStep = get('hpp_profit_rounding');
+        const publishStep = get('publish_rounding');
+
+        if (marginPercent < 0 || marginPercent >= 100 || hppStep <= 0 || publishStep <= 0) {
+            alert('Periksa margin dan pembulatan harga.');
+            return false;
+        }
+
+        const nightsMadinah = get('nights_madinah');
+        const nightsMakkah = get('nights_makkah');
+        const duration = get('duration_days');
+        const muthawwifDays = get('muthawwif_days');
+
+        const tlTotal = get('tl_count') * (get('tl_fee') + get('tl_allowance'));
+        const guideTotal = get('guide_count') * (get('guide_fee') + get('guide_allowance'));
+
+        updateStaffPreviews();
+
+        const components = [];
+        form.querySelectorAll('tbody tr[data-component-key]').forEach(row => {
+            const checkbox = row.querySelector('input[type="checkbox"]');
+            if (!checkbox?.checked) return;
+
+            const key = row.dataset.componentKey;
+            const basis = row.dataset.componentBasis;
+            const rate = Number(row.querySelector('.hpp-rate')?.value || 0);
+            const currency = row.querySelector('select')?.value || 'IDR';
+            const exchangeRate = currency === 'SAR' ? sar : currency === 'USD' ? usd : 1;
+
+            components.push({ key, basis, rate: rate * exchangeRate });
         });
-    });
+
+        Object.entries(roomTypes).forEach(([code, occupancy]) => {
+            let totalCost = tlTotal + guideTotal;
+
+            components.forEach(component => {
+                let quantity = 1;
+
+                if (component.key === 'hotel_madinah') {
+                    quantity = Math.ceil(pax / occupancy) * nightsMadinah;
+                } else if (component.key === 'hotel_makkah') {
+                    quantity = Math.ceil(pax / occupancy) * nightsMakkah;
+                } else if (component.key === 'muthowwif' || component.key === 'muthawwif') {
+                    quantity = muthawwifDays;
+                } else if (component.basis.includes('pax')) {
+                    quantity = pax;
+                } else if (component.basis.includes('hari')) {
+                    quantity = duration;
+                } else if (component.basis.includes('kamar')) {
+                    quantity = Math.ceil(pax / occupancy);
+                } else if (component.basis.includes('group')) {
+                    quantity = 1;
+                }
+
+                totalCost += component.rate * quantity;
+            });
+
+            const rawHpp = totalCost / paidPax;
+            const hpp = roundUp(rawHpp, hppStep);
+            const margin = roundUp(hpp * marginPercent / 100, hppStep);
+            const publishPrice = roundUp(hpp + margin, publishStep);
+
+            const row = resultSection.querySelector(`tr[data-room="${code}"]`);
+            if (!row) return;
+
+            row.querySelector('.room-hpp').textContent = format(hpp);
+            row.querySelector('.room-margin').textContent = format(margin);
+            row.querySelector('.room-publish').textContent = format(publishPrice);
+        });
+
+        setCalculatedState(true);
+        resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return true;
+    }
+
+    btnHitung?.addEventListener('click', calculateHpp);
+
+    // Setiap kali input berubah, sembunyikan ringkasan & tombol kirim direktur sampai dihitung ulang
+    const resetOnEdit = function (e) {
+        if (e.target.closest('#hppResultSection')) return;
+        setCalculatedState(false);
+    };
+    form?.addEventListener('input', resetOnEdit);
+    form?.addEventListener('change', resetOnEdit);
+
+    updateStaffPreviews();
+    setCalculatedState(false);
 });
 </script>
 @endsection

@@ -9,6 +9,8 @@ use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\Product\ProductProposalController;
 use App\Http\Controllers\Product\ProductHppController;
 use App\Http\Controllers\Product\ProductApprovalController;
+use App\Http\Controllers\Product\ProductCatalogController;
+use App\Http\Controllers\Product\ProductDepartureController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'index'])->name('login');
@@ -53,6 +55,7 @@ Route::middleware('auth')->group(function () {
             'destinations' => 'destinations',
             'hotels' => 'hotels',
             'package-types' => 'package-types',
+            'hpps' => 'hpps',
         ];
 
         foreach ($masterTypes as $slug => $type) {
@@ -109,10 +112,21 @@ Route::middleware('auth')->group(function () {
             Route::post('/{proposal}', 'update')->name('store');
         });
 
-        Route::prefix('approve')->name('approvals.')->controller(ProductApprovalController::class)->group(function () {
+        Route::prefix('approvals')->name('approvals.')->controller(ProductApprovalController::class)->group(function () {
             Route::get('/', 'index')->name('index');
-            Route::get('/{product}', 'show')->name('show');;
+            Route::get('/{product}', 'show')->name('show');
+            Route::post('/{product}/approve', 'approve')->name('approve');
         });
+
+        Route::prefix('catalog')->name('catalog.')->controller(ProductCatalogController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{product}', 'show')->name('show');
+        });
+
+        Route::prefix('departures')->name('departures.')->controller(ProductDepartureController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+        });
+
     });
 });
 

@@ -153,65 +153,69 @@
                             @endphp
 
                             <div class="flex items-center justify-end gap-2">
-                                @if ($canMarketingEdit)
-                                    @if (\Illuminate\Support\Facades\Route::has('products.proposals.submit'))
-                                        <form method="POST"
-                                              action="{{ route('products.proposals.submit', $item->id) }}"
-                                              class="m-0"
-                                              onsubmit="return confirm(@js('Ajukan ' . $item->code . ' ke Operasional untuk hitung HPP?'))">
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <button type="submit"
-                                                    title="Ajukan ke HPP"
-                                                    class="{{ $btn }} p-2 bg-amber-600 text-white hover:bg-amber-700">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                                                </svg>
-                                            </button>
-                                        </form>
-                                    @endif
-
-                                    <a href="{{ route('products.proposals.edit', $item->id) }}"
-                                       title="Edit Produk"
-                                       class="{{ $btn }} p-2 bg-[#033835] text-white hover:bg-[#054e4a]">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                        </svg>
-                                    </a>
-                                @endif
-
-                                @if (\Illuminate\Support\Facades\Route::has('products.proposals.duplicate'))
-                                    <form method="POST" action="{{ route('products.proposals.duplicate', $item->id) }}" class="m-0">
-                                        @csrf
-                                        <button type="submit"
-                                                title="Duplikat"
-                                                class="{{ $btn }} p-2 bg-slate-600 text-white hover:bg-slate-700">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                                            </svg>
-                                        </button>
-                                    </form>
-                                @endif
-
-                                @if ($canMarketingEdit)
+                            @if ($canMarketingEdit)
+                                @if (\Illuminate\Support\Facades\Route::has('products.proposals.submit'))
                                     <form method="POST"
-                                          action="{{ route('products.proposals.destroy', $item->id) }}"
-                                          class="m-0"
-                                          onsubmit="return confirm(@js('Hapus ' . $item->code . '?'))">
+                                        action="{{ route('products.proposals.submit', $item->id) }}"
+                                        class="m-0"
+                                        onsubmit="return confirm(@js('Ajukan ' . $item->code . ' ke Operasional untuk hitung HPP?'))">
                                         @csrf
-                                        @method('DELETE')
+                                        @method('PATCH')
 
                                         <button type="submit"
-                                                title="Hapus Produk"
-                                                class="{{ $btn }} p-2 bg-red-600 text-white hover:bg-red-700">
+                                                title="Ajukan ke HPP"
+                                                aria-label="Ajukan ke HPP"
+                                                class="inline-flex items-center justify-center shrink-0 rounded-lg p-2 bg-amber-600 text-white hover:bg-amber-700 shadow-sm transition cursor-pointer">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                                             </svg>
                                         </button>
                                     </form>
                                 @endif
-                            </div>
+
+                                <a href="{{ route('products.proposals.edit', $item->id) }}"
+                                title="Edit Produk"
+                                aria-label="Edit Produk"
+                                class="inline-flex items-center justify-center shrink-0 rounded-lg p-2 bg-[#033835] text-white hover:bg-[#054e4a] shadow-sm transition cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </a>
+                            @endif
+
+                            @if (\Illuminate\Support\Facades\Route::has('products.proposals.duplicate'))
+                                <form method="POST" action="{{ route('products.proposals.duplicate', $item->id) }}" class="m-0">
+                                    @csrf
+                                    <button type="submit"
+                                            title="Duplikat"
+                                            aria-label="Duplikat"
+                                            class="inline-flex items-center justify-center shrink-0 rounded-lg p-2 bg-slate-600 text-white hover:bg-slate-700 shadow-sm transition cursor-pointer">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                        </svg>
+                                    </button>
+                                </form>
+                            @endif
+
+                            @if ($canMarketingEdit)
+                                <form method="POST"
+                                    action="{{ route('products.proposals.destroy', $item->id) }}"
+                                    class="m-0"
+                                    onsubmit="return confirm(@js('Hapus ' . $item->code . '?'))">
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button type="submit"
+                                            title="Hapus Produk"
+                                            aria-label="Hapus Produk"
+                                            class="inline-flex items-center justify-center shrink-0 rounded-lg p-2 bg-red-600 text-white hover:bg-red-700 shadow-sm transition cursor-pointer">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                         </td>
                     </tr>
                 @empty

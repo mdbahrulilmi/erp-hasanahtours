@@ -50,6 +50,28 @@ class MasterDataController extends Controller
             'columns' => ['name', 'type', 'is_active'],
             'labels' => ['Nama Paket', 'Tipe Paket', 'Status'],
         ],
+        'hpps' => [
+            'title' => 'Master Komponen HPP',
+            'table' => 'master_hpp',
+            'columns' => [
+                'code',
+                'name',
+                'category',
+                'unit',
+                'allowed_currencies',
+                'is_active',
+                'sort_order',
+            ],
+            'labels' => [
+                'Nama Komponen',
+                'Kode',
+                'Kategori',
+                'Satuan',
+                'Mata Uang',
+                'Status',
+                'Urutan',
+            ],
+        ],
     ];
 
     public function index(string $type)
@@ -65,7 +87,33 @@ class MasterDataController extends Controller
     public function store(Request $request, string $type)
     {
         abort_unless(isset($this->config[$type]), 404);
+
         $meta = $this->config[$type];
+
+        if ($type === 'hpps') {
+            $validated = $request->validate([
+                'code' => ['required', 'string', 'max:100', 'unique:master_hpp,code'],
+                'name' => ['required', 'string', 'max:255'],
+                'category' => ['required', 'string', 'max:100'],
+                'unit' => ['required', 'string', 'max:50'],
+                'allowed_currencies' => ['required', 'array', 'min:1'],
+                'allowed_currencies.*' => ['required', 'in:IDR,SAR,USD,EUR'],
+                'sort_order' => ['nullable', 'integer', 'min:0'],
+            ]);
+
+            $validated['allowed_currencies'] = json_encode(
+                array_values(array_unique($validated['allowed_currencies']))
+            );
+
+            $validated['sort_order'] = $validated['sort_order'] ?? 0;
+            $validated['is_active'] = $request->boolean('is_active');
+            $validated['created_at'] = now();
+            $validated['updated_at'] = now();
+
+            DB::table('master_hpp')->insert($validated);
+
+            return back()->with('success', 'Komponen HPP berhasil ditambahkan.');
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -74,12 +122,14 @@ class MasterDataController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'star' => ['nullable', 'integer', 'min:1', 'max:5'],
             'address' => ['nullable', 'string'],
-            'type' => ['required_if:type_required,1', 'nullable', 'string', 'max:100'],
+            'type' => ['nullable', 'string', 'max:100'],
             'bonus' => ['nullable', 'string', 'max:255'],
         ]);
 
         if ($type === 'package-types') {
-            $request->validate(['type' => ['required', 'string', 'max:100']]);
+            $request->validate([
+                'type' => ['required', 'string', 'max:100'],
+            ]);
         }
 
         $payload = array_intersect_key($validated, array_flip($meta['columns']));
@@ -105,7 +155,32 @@ class MasterDataController extends Controller
     public function update(Request $request, string $type, int $id)
     {
         abort_unless(isset($this->config[$type]), 404);
+
         $meta = $this->config[$type];
+
+        if ($type === 'hpps') {
+            $validated = $request->validate([
+                'code' => ['required', 'string', 'max:100', 'unique:master_hpp,code,' . $id],
+                'name' => ['required', 'string', 'max:255'],
+                'category' => ['required', 'string', 'max:100'],
+                'unit' => ['required', 'string', 'max:50'],
+                'allowed_currencies' => ['required', 'array', 'min:1'],
+                'allowed_currencies.*' => ['required', 'in:IDR,SAR,USD,EUR'],
+                'sort_order' => ['nullable', 'integer', 'min:0'],
+            ]);
+
+            $validated['allowed_currencies'] = json_encode(
+                array_values(array_unique($validated['allowed_currencies']))
+            );
+
+            $validated['sort_order'] = $validated['sort_order'] ?? 0;
+            $validated['is_active'] = $request->boolean('is_active');
+            $validated['updated_at'] = now();
+
+            DB::table('master_hpp')->where('id', $id)->update($validated);
+
+            return back()->with('success', 'Komponen HPP berhasil diperbarui.');
+        }
 
         $rules = [
             'name' => ['required', 'string', 'max:255'],
@@ -115,12 +190,18 @@ class MasterDataController extends Controller
             'star' => ['nullable', 'integer', 'min:1', 'max:5'],
             'address' => ['nullable', 'string'],
             'bonus' => ['nullable', 'string', 'max:255'],
-            'type' => $type === 'package-types' ? ['required', 'string', 'max:100'] : ['nullable', 'string', 'max:100'],
+            'type' => $type === 'package-types'
+                ? ['required', 'string', 'max:100']
+                : ['nullable', 'string', 'max:100'],
         ];
 
         $validated = $request->validate($rules);
 
-        $payload = array_intersect_key($validated, array_flip($meta['columns']));
+        $payload = array_intersect_key(
+            $validated,
+            array_flip($meta['columns'])
+        );
+
         $payload['is_active'] = $request->boolean('is_active');
         $payload['updated_at'] = now();
 
@@ -128,6 +209,7 @@ class MasterDataController extends Controller
 
         return back()->with('success', $meta['title'] . ' berhasil diperbarui.');
     }
+
 
     public function toggle(string $type, int $id)
     {

@@ -100,7 +100,6 @@
                 <th class="px-4 py-3">Keberangkatan</th>
                 <th class="px-4 py-3 text-center">Kuota</th>
                 <th class="px-4 py-3 text-right">HPP / Pax</th>
-                <th class="px-4 py-3 text-right">Harga Publish</th>
                 <th class="px-4 py-3">Status</th>
                 <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
@@ -145,12 +144,6 @@
                     <td class="px-4 py-3 text-right text-xs whitespace-nowrap">
                         <span class="font-semibold text-[#033835]">
                             Rp {{ number_format($item->hpp_per_pax ?? 0, 0, ',', '.') }}
-                        </span>
-                    </td>
-
-                    <td class="px-4 py-3 text-right text-xs whitespace-nowrap">
-                        <span class="font-semibold text-[#0f2422]">
-                            Rp {{ number_format($publishPrice, 0, ',', '.') }}
                         </span>
                     </td>
 

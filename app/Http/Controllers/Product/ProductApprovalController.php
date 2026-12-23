@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class ProductApprovalController extends Controller
 {
@@ -153,5 +155,57 @@ class ProductApprovalController extends Controller
         }
 
         return [];
+    }
+
+    public function approve(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'approval_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($product, $validated) {
+            $product = Product::query()
+                ->whereKey($product->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($product->status === 'pending', 422, 'Paket sudah diproses atau tidak lagi menunggu approval.');
+
+            $hpp = DB::table('product_hpps')
+                ->where('product_id', $product->id)
+                ->where('status', 'pending')
+                ->orderByDesc('version')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($hpp, 422, 'Data HPP pending tidak ditemukan.');
+
+            $now = now();
+
+            DB::table('product_hpps')
+                ->where('id', $hpp->id)
+                ->update([
+                    'status' => 'approved',
+                    'updated_at' => $now,
+                ]);
+
+            $product->update([
+                'price_quinta' => $hpp->price_quinta,
+                'price_quad' => $hpp->price_quad,
+                'price_triple' => $hpp->price_triple,
+                'price_double' => $hpp->price_double,
+
+                'status' => 'approved',
+                'is_catalog_published' => true,
+
+                'approval_notes' => $validated['approval_notes'] ?? null,
+                'approved_by' => Auth::id(),
+                'approved_at' => $now,
+            ]);
+        });
+
+        return redirect()
+            ->route('products.approvals.index')
+            ->with('success', 'Paket berhasil di-approve dan dipublikasikan ke Catalog.');
     }
 }

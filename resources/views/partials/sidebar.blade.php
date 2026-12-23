@@ -15,8 +15,8 @@
                 ['label' => 'Pengajuan Produk', 'route' => 'products.proposals.index', 'icon' => 'doc-plus'],
                 ['label' => 'Hitung HPP', 'route' => 'products.hpp.index', 'icon' => 'calculator'],
                 ['label' => 'Persetujuan Product', 'route' => 'products.approvals.index', 'icon' => 'shield-check'],
-                ['label' => 'Katalog Paket', 'route' => 'packages.index', 'icon' => 'box'],
-                ['label' => 'Keberangkatan', 'route' => 'departures.index', 'icon' => 'plane'],
+                ['label' => 'Katalog Paket', 'route' => 'products.catalog.index', 'icon' => 'box'],
+                ['label' => 'Keberangkatan', 'route' => 'products.departures.index', 'icon' => 'plane'],
             ],
         ],
         [
@@ -76,6 +76,7 @@
                 ['label' => 'Keberangkatan', 'route' => 'master.departures.index', 'icon' => 'map'],
                 ['label' => 'Tujuan', 'route' => 'master.destinations.index', 'icon' => 'map'],
                 ['label' => 'Hotel', 'route' => 'master.hotels.index', 'icon' => 'hotel'],
+                ['label' => 'Komponen Hpp', 'route' => 'master.hpps.index', 'icon' => 'hpp'],
             ],
         ],
         [
@@ -266,6 +267,9 @@
                                         @break
                                     @case('map')
                                         <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15M9 3.236v15"/>
+                                        @break
+                                    @case('hpp')
+                                        <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>
                                         @break
                                     @default
                                         <circle cx="12" cy="12" r="3"/>
