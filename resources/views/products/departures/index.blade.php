@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Keberangkatan')
-@section('breadcrumb', 'Produk & Keberangkatan / Keberangkatan')
+@section('breadcrumb', 'Produk / Keberangkatan')
 
 @section('content')
     @php

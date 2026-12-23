@@ -86,45 +86,113 @@ class ProductApprovalController extends Controller
             ->get();
 
         $breakdown = $this->decodeArray($hpp->hpp_breakdown);
-
         $componentSettings = $breakdown['components'] ?? [];
         $roomSummary = $breakdown['room_summary'] ?? [];
 
         $components = $components->map(function ($component) use ($componentSettings) {
             $setting = $componentSettings[$component->component_code] ?? [];
-
-            $component->active = (bool) ($setting['active'] ?? true);
-
+            $component->active = (bool) ($setting['active'] ?? $component->is_active ?? true);
             return $component;
         });
 
+        $pax = (int) ($hpp->target_pax ?? 0);
+        $foc = (int) ($hpp->foc_pax ?? 0);
+        $paidPax = $pax - $foc;
+
+        $marginPercent = (float) ($hpp->gross_margin_percent ?? 0);
+        $hppStep = (int) ($hpp->hpp_profit_rounding ?? 1);
+        $publishStep = (int) ($hpp->publish_rounding ?? 1);
+
+        $totalCostQuad = (float) ($hpp->hpp_total ?? 0);
+
         $roomTypes = [
-            'QUNTA' => [
+            'QUINTA' => [
                 'label' => 'Quinta',
                 'occupancy' => 5,
-                'price' => $hpp->price_quinta,
+                'price' => (float) ($hpp->price_quinta ?? 0),
             ],
             'QUAD' => [
                 'label' => 'Quad',
                 'occupancy' => 4,
-                'price' => $hpp->price_quad,
+                'price' => (float) ($hpp->price_quad ?? 0),
             ],
             'TRIPLE' => [
                 'label' => 'Triple',
                 'occupancy' => 3,
-                'price' => $hpp->price_triple,
+                'price' => (float) ($hpp->price_triple ?? 0),
             ],
             'DOUBLE' => [
                 'label' => 'Double',
                 'occupancy' => 2,
-                'price' => $hpp->price_double,
+                'price' => (float) ($hpp->price_double ?? 0),
             ],
         ];
 
         foreach ($roomTypes as $code => &$room) {
-            $room['hpp'] = $roomSummary[$code]['hpp'] ?? 0;
-            $room['margin'] = $roomSummary[$code]['margin'] ?? 0;
-            $room['publish_price'] = $roomSummary[$code]['publish_price'] ?? $room['price'];
+            $saved = $roomSummary[$code] ?? [];
+
+            $roomHpp = (float) ($saved['hpp'] ?? 0);
+            $roomMargin = (float) ($saved['margin'] ?? 0);
+            $roomPrice = (float) ($saved['publish_price'] ?? $room['price']);
+
+            if ($roomHpp <= 0 && $paidPax > 0) {
+                $totalCost = 0;
+
+                foreach ($components as $component) {
+                    if (!$component->active) {
+                        continue;
+                    }
+
+                    $componentData = $componentSettings[$component->component_code] ?? [];
+
+                    $basis = strtolower(trim((string) (
+                        $componentData['basis'] ?? ''
+                    )));
+
+                    $key = strtolower((string) $component->component_code);
+
+                    $quantity = $this->getApprovalComponentQuantity(
+                        $basis,
+                        $key,
+                        $pax,
+                        $room['occupancy'],
+                        (int) ($hpp->nights_madinah ?? 0),
+                        (int) ($hpp->nights_makkah ?? 0),
+                        (int) ($breakdown['settings']['duration_days'] ?? $product->duration_days ?? 1),
+                        (int) ($hpp->muthawwif_days ?? 0)
+                    );
+
+                    $totalCost += (float) $component->rate_idr * $quantity;
+                }
+
+                $totalCost += (float) ($breakdown['settings']['tl_total'] ?? 0);
+                $totalCost += (float) ($breakdown['settings']['guide_total'] ?? 0);
+
+                $rawHpp = $totalCost / $paidPax;
+
+                $roomHpp = $hppStep > 0
+                    ? (int) (ceil($rawHpp / $hppStep) * $hppStep)
+                    : (int) ceil($rawHpp);
+
+                $roomMargin = $marginPercent > 0 && $marginPercent < 100
+                    ? ($hppStep > 0
+                        ? (int) (ceil(($roomHpp * ($marginPercent / (100 - $marginPercent))) / $hppStep) * $hppStep)
+                        : (int) ceil($roomHpp * ($marginPercent / (100 - $marginPercent))))
+                    : 0;
+
+                if ($roomPrice <= 0) {
+                    $rawPrice = $roomHpp + $roomMargin;
+
+                    $roomPrice = $publishStep > 0
+                        ? (int) (ceil($rawPrice / $publishStep) * $publishStep)
+                        : (int) ceil($rawPrice);
+                }
+            }
+
+            $room['hpp'] = $roomHpp;
+            $room['margin'] = $roomMargin;
+            $room['publish_price'] = $roomPrice;
+            $room['price'] = $roomPrice;
         }
 
         unset($room);
@@ -138,6 +206,45 @@ class ProductApprovalController extends Controller
             'roomTypes',
             'hotels'
         ));
+    }
+
+    private function getApprovalComponentQuantity(
+        string $basis,
+        string $key,
+        int $pax,
+        int $occupancy,
+        int $nightsMadinah,
+        int $nightsMakkah,
+        int $durationDays,
+        int $muthawwifDays
+    ): float {
+        $rooms = (int) ceil($pax / max(1, $occupancy));
+
+        $isHotel = str_contains($key, 'hotel')
+            || str_contains($key, 'akomodasi')
+            || str_contains($key, 'penginapan');
+
+        if ($isHotel && (str_contains($key, 'madinah') || str_contains($key, 'medina'))) {
+            return $rooms * $nightsMadinah;
+        }
+
+        if ($isHotel && (str_contains($key, 'makkah') || str_contains($key, 'mekah') || str_contains($key, 'mecca'))) {
+            return $rooms * $nightsMakkah;
+        }
+
+        return match ($basis) {
+            'pax', 'jamaah', 'orang' => $pax,
+            'group', 'grup', 'paket' => 1,
+            'room', 'kamar' => $rooms,
+            'room_night', 'kamar_malam' => $rooms * ($nightsMadinah + $nightsMakkah),
+            'room_night_madinah', 'kamar_malam_madinah' => $rooms * $nightsMadinah,
+            'room_night_makkah', 'kamar_malam_makkah' => $rooms * $nightsMakkah,
+            'night_madinah', 'malam_madinah' => $nightsMadinah,
+            'night_makkah', 'malam_makkah' => $nightsMakkah,
+            'muthawwif_day', 'hari_muthawwif' => $muthawwifDays,
+            'day', 'hari', 'duration_day' => $durationDays,
+            default => 1,
+        };
     }
 
     private function decodeArray($value): array

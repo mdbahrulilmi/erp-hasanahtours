@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('content')
@@ -9,12 +8,13 @@
     $breakdown = $breakdown ?? [];
     $roomSummary = $breakdown['room_summary'] ?? [];
     $savedComponents = $breakdown['components'] ?? [];
+    $hasSavedCalculation = !empty($roomSummary);
     $focPax = $oldOr('foc_pax', $settings['foc_pax'] ?? 0);
     $durationDays = $oldOr('duration_days', $proposal->duration_days ?? 9);
     $muthawwifDays = $oldOr('muthawwif_days', $settings['muthawwif_days'] ?? 0);
     $marginPercent = $oldOr('gross_margin_percent', $settings['gross_margin_percent'] ?? ($hpp->gross_margin_percent ?? 20));
     $hppRounding = $oldOr('hpp_profit_rounding', $settings['hpp_profit_rounding'] ?? ($hpp->hpp_profit_rounding ?? 10000));
-    $publishRounding = $oldOr('publish_rounding', $settings['publish_rounding'] ?? 10000);
+    $publishRounding = $oldOr('publish_rounding', $settings['publish_rounding'] ?? ($hpp->publish_rounding ?? 10000));
     $roomLabels = ['QUINTA' => 'Quinta', 'QUAD' => 'Quad', 'TRIPLE' => 'Triple', 'DOUBLE' => 'Double'];
     $occupancies = ['QUINTA' => 5, 'QUAD' => 4, 'TRIPLE' => 3, 'DOUBLE' => 2];
     $hotelMadinah = $hotelMadinah ?? '';
@@ -257,7 +257,7 @@
             Hitung HPP Semua Tipe Kamar
         </button>
 
-        <section id="hppResultSection" class="hidden scroll-mt-4 space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+        <section id="hppResultSection" class="{{ $hasSavedCalculation ? '' : 'hidden' }} scroll-mt-4 space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-xs font-bold uppercase tracking-wide text-slate-800">Ringkasan HPP &amp; Harga Publish</h2>
                 <span id="calcStatusBadge" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">Terhitung</span>
@@ -289,15 +289,15 @@
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div class="rounded-lg bg-slate-50 px-3 py-2">
                     <div class="text-[10px] text-slate-500">Total Biaya Tour Leader</div>
-                    <div id="tl_total_preview" class="text-xs font-bold text-slate-800">Rp 0</div>
+                    <div id="tl_total_preview" class="text-xs font-bold text-slate-800">Rp {{ number_format($settings['tl_total'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="rounded-lg bg-slate-50 px-3 py-2">
                     <div class="text-[10px] text-slate-500">Total Biaya Pembimbing</div>
-                    <div id="guide_total_preview" class="text-xs font-bold text-slate-800">Rp 0</div>
+                    <div id="guide_total_preview" class="text-xs font-bold text-slate-800">Rp {{ number_format($settings['guide_total'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="rounded-lg bg-slate-50 px-3 py-2">
                     <div class="text-[10px] text-slate-500">Jamaah Pembayar</div>
-                    <div id="paid_pax_preview" class="text-xs font-bold text-slate-800">0 Pax</div>
+                    <div id="paid_pax_preview" class="text-xs font-bold text-slate-800">{{ $settings['paid_pax'] ?? 0 }} Pax</div>
                 </div>
             </div>
         </section>
@@ -308,7 +308,7 @@
                 <button type="submit" name="action" value="save_hpp" @disabled($isLockedForDirector) class="rounded-lg border border-[#033835] px-4 py-2 text-xs font-semibold text-[#033835] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
                     Simpan Perhitungan HPP
                 </button>
-                <button type="submit" id="btnSubmitDirector" name="action" value="submit_director" @disabled($isLockedForDirector) onclick="return confirm('Kirim perhitungan HPP ini ke Direktur untuk persetujuan?')" class="hidden rounded-lg bg-[#033835] px-4 py-2 text-xs font-semibold text-white hover:bg-[#054e4a] disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" id="btnSubmitDirector" name="action" value="submit_director" @disabled($isLockedForDirector) class="{{ $hasSavedCalculation ? '' : 'hidden' }} rounded-lg bg-[#033835] px-4 py-2 text-xs font-semibold text-white hover:bg-[#054e4a] disabled:cursor-not-allowed disabled:opacity-50" onclick="return confirm('Kirim perhitungan HPP ini ke Direktur untuk persetujuan?')">
                     Kirim ke Persetujuan Direktur
                 </button>
             </div>
@@ -330,6 +330,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const btnHitung = document.getElementById('btnHitungSemua');
     const btnSubmitDirector = document.getElementById('btnSubmitDirector');
     const resultSection = document.getElementById('hppResultSection');
+
     const get = id => Number(document.getElementById(id)?.value || 0);
     const format = value => 'Rp ' + Math.round(value).toLocaleString('id-ID');
     const roundUp = (value, step) => Math.ceil(value / step) * step;
@@ -348,6 +349,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function getQuantity(basis, pax, occupancy, nightsMadinah, nightsMakkah, duration, muthawwifDays) {
         const rooms = Math.ceil(pax / occupancy);
+
         switch (basis) {
             case 'pax':
             case 'jamaah':
@@ -404,6 +406,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const tlTotal = get('tl_count') * (get('tl_fee') + get('tl_allowance'));
         const guideTotal = get('guide_count') * (get('guide_fee') + get('guide_allowance'));
         const paidPax = Math.max(0, get('target_pax') - get('foc_pax'));
+
         document.getElementById('tl_total_preview').textContent = format(tlTotal);
         document.getElementById('guide_total_preview').textContent = format(guideTotal);
         document.getElementById('tl_total_preview_card').textContent = format(tlTotal);
@@ -416,13 +419,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const foc = get('foc_pax');
         const paidPax = pax - foc;
 
-        if (pax <= 0 || foc < 0 || paidPax <= 0 || foc > pax) {
+        if (pax <= 0 || foc < 0 || paidPax < 1) {
             alert('Jumlah FOC harus lebih kecil dari target jamaah.');
             return false;
         }
 
         const sar = get('kurs_sar');
         const usd = get('kurs_usd');
+
         if (sar <= 0 || usd <= 0) {
             alert('Kurs SAR dan USD harus lebih besar dari nol.');
             return false;
@@ -449,6 +453,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const tlTotal = get('tl_count') * (get('tl_fee') + get('tl_allowance'));
         const guideTotal = get('guide_count') * (get('guide_fee') + get('guide_allowance'));
+
         updateStaffPreviews();
 
         const components = [];
@@ -473,8 +478,6 @@ document.addEventListener('DOMContentLoaded', function () {
             return false;
         }
 
-        let calculatedRooms = {};
-
         Object.entries(roomTypes).forEach(([code, occupancy]) => {
             let totalCost = tlTotal + guideTotal;
 
@@ -488,18 +491,20 @@ document.addEventListener('DOMContentLoaded', function () {
                     duration,
                     muthawwifDays
                 );
+
                 totalCost += component.rate * quantity;
             });
 
             const rawHpp = totalCost / paidPax;
             const hpp = roundUp(rawHpp, hppStep);
-            const rawProfit = hpp * (marginPercent / (100 - marginPercent));
-            const profit = roundUp(rawProfit, hppStep);
+            const profit = roundUp(
+                hpp * (marginPercent / (100 - marginPercent)),
+                hppStep
+            );
             const publishPrice = roundUp(hpp + profit, publishStep);
 
-            calculatedRooms[code] = { hpp, profit, publishPrice };
-
             const row = resultSection.querySelector(`tr[data-room="${code}"]`);
+
             if (!row) return;
 
             row.querySelector('.room-hpp').textContent = format(hpp);
@@ -509,7 +514,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         setCalculatedState(true);
         resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return calculatedRooms;
+
+        return true;
     }
 
     btnHitung?.addEventListener('click', calculateHpp);
@@ -525,7 +531,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     updateStaffPreviews();
-    setCalculatedState(false);
 });
 </script>
 @endsection

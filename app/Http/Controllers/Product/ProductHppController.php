@@ -71,7 +71,6 @@ class ProductHppController extends Controller
             : collect();
 
         $hotels = $this->decodeArray($proposal->hotels);
-
         $hotelMadinah = $this->extractHotels($hotels, 'madinah');
         $hotelMakkah = $this->extractHotels($hotels, 'makkah');
 
@@ -102,13 +101,6 @@ class ProductHppController extends Controller
                 ? 'IDR'
                 : ($currencies[0] ?? 'IDR');
 
-            /*
-             * HPP pertama:
-             * Aktivasi berdasarkan ketersediaan data di products.
-             *
-             * HPP berikutnya:
-             * Aktivasi mengikuti snapshot HPP yang terakhir disimpan.
-             */
             if ($hpp) {
                 $active = (bool) (
                     $savedRow->is_active
@@ -158,7 +150,6 @@ class ProductHppController extends Controller
         })->values()->all();
 
         $settings = $breakdown['settings'] ?? [];
-
         $roomTypes = $this->buildRoomTypes($proposal, $hpp, $breakdown);
 
         return view('products.hpp.form', compact(
@@ -252,7 +243,6 @@ class ProductHppController extends Controller
                 ->keyBy('code');
 
             $componentsMap = [];
-            $totalCostIdr = 0;
 
             foreach ($data['components'] as $row) {
                 $key = $row['key'];
@@ -289,11 +279,12 @@ class ProductHppController extends Controller
                 $quantity = $this->getComponentQuantity(
                     $master->calculation_basis,
                     $pax,
-                    4,
+                    self::ROOM_TYPES['QUAD'],
                     $nightsMadinah,
                     $nightsMakkah,
                     $durationDays,
-                    $muthawwifDays
+                    $muthawwifDays,
+                    $key
                 );
 
                 $subtotal = $active
@@ -313,8 +304,6 @@ class ProductHppController extends Controller
                     'quantity' => $quantity,
                     'subtotal' => $subtotal,
                 ];
-
-                $totalCostIdr += $subtotal;
             }
 
             $tlCount = (int) ($data['tl_count'] ?? 0);
@@ -327,8 +316,6 @@ class ProductHppController extends Controller
 
             $tlTotal = $tlCount * ($tlFee + $tlAllowance);
             $guideTotal = $guideCount * ($guideFee + $guideAllowance);
-
-            $totalCostIdr += $tlTotal + $guideTotal;
 
             $roomSummary = [];
 
@@ -348,7 +335,8 @@ class ProductHppController extends Controller
                         $nightsMadinah,
                         $nightsMakkah,
                         $durationDays,
-                        $muthawwifDays
+                        $muthawwifDays,
+                        $key
                     );
 
                     $subtotal = $component['rate']
@@ -367,7 +355,7 @@ class ProductHppController extends Controller
                 $hppPerPax = $this->roundUp($rawHpp, $hppProfitRounding);
 
                 $grossProfit = $this->roundUp(
-                    $hppPerPax * ($marginPercent / 100),
+                    $hppPerPax * ($marginPercent / (100 - $marginPercent)),
                     $hppProfitRounding
                 );
 
@@ -389,8 +377,9 @@ class ProductHppController extends Controller
                 ];
             }
 
-            $submitToDirector = $data['action'] === 'submit_director';
+            $totalCostIdr = $roomSummary['QUAD']['total_cost'];
 
+            $submitToDirector = $data['action'] === 'submit_director';
             $nextProductStatus = $submitToDirector ? 'pending' : 'submitted';
             $nextHppStatus = $submitToDirector ? 'pending' : 'draft';
 
@@ -601,15 +590,42 @@ class ProductHppController extends Controller
         int $nightsMadinah,
         int $nightsMakkah,
         int $durationDays,
-        int $muthawwifDays
+        int $muthawwifDays,
+        ?string $componentKey = null
     ): float {
         $basis = strtolower(trim($basis));
+        $normalizedKey = preg_replace(
+            '/[^a-z0-9]/',
+            '',
+            strtolower((string) $componentKey)
+        );
+
         $rooms = (int) ceil($pax / max(1, $occupancy));
+
+        $isHotel = str_contains($normalizedKey, 'hotel')
+            || str_contains($normalizedKey, 'akomodasi')
+            || str_contains($normalizedKey, 'penginapan');
+
+        $isMadinah = str_contains($normalizedKey, 'madinah')
+            || str_contains($normalizedKey, 'medina');
+
+        $isMakkah = str_contains($normalizedKey, 'makkah')
+            || str_contains($normalizedKey, 'mekah')
+            || str_contains($normalizedKey, 'mecca');
+
+        if ($isHotel && $isMadinah) {
+            return $rooms * $nightsMadinah;
+        }
+
+        if ($isHotel && $isMakkah) {
+            return $rooms * $nightsMakkah;
+        }
 
         return match ($basis) {
             'pax', 'jamaah', 'orang' => $pax,
             'group', 'grup', 'paket' => 1,
             'room', 'kamar' => $rooms,
+            'room_night', 'kamar_malam' => $rooms * ($nightsMadinah + $nightsMakkah),
             'room_night_madinah', 'kamar_malam_madinah' => $rooms * $nightsMadinah,
             'room_night_makkah', 'kamar_malam_makkah' => $rooms * $nightsMakkah,
             'night_madinah', 'malam_madinah' => $nightsMadinah,
@@ -634,29 +650,43 @@ class ProductHppController extends Controller
     ): array {
         $summary = $breakdown['room_summary'] ?? [];
 
-        return collect(self::ROOM_TYPES)->map(function ($occupancy, $code) use (
-            $summary,
-            $proposal,
-            $hpp
-        ) {
-            $fallbackPublish = match ($code) {
-                'QUINTA' => $hpp->price_quinta ?? $proposal->price_quinta ?? 0,
-                'QUAD' => $hpp->price_quad ?? $proposal->price_quad ?? 0,
-                'TRIPLE' => $hpp->price_triple ?? $proposal->price_triple ?? 0,
-                'DOUBLE' => $hpp->price_double ?? $proposal->price_double ?? 0,
-                default => 0,
-            };
+        if (!is_array($summary)) {
+            $summary = [];
+        }
 
-            return [
-                'code' => $code,
-                'occupancy' => $occupancy,
-                'hpp' => $summary[$code]['hpp'] ?? 0,
-                'margin' => $summary[$code]['margin'] ?? 0,
-                'margin_percent' => $summary[$code]['margin_percent']
-                    ?? ($hpp->gross_margin_percent ?? 0),
-                'publish_price' => $summary[$code]['publish_price'] ?? $fallbackPublish,
-            ];
-        })->values()->all();
+        return collect(self::ROOM_TYPES)
+            ->map(function ($occupancy, $code) use ($summary, $proposal, $hpp) {
+                $room = $summary[$code] ?? [];
+
+                $fallbackPublish = match ($code) {
+                    'QUINTA' => $hpp->price_quinta ?? $proposal->price_quinta ?? 0,
+                    'QUAD' => $hpp->price_quad ?? $proposal->price_quad ?? 0,
+                    'TRIPLE' => $hpp->price_triple ?? $proposal->price_triple ?? 0,
+                    'DOUBLE' => $hpp->price_double ?? $proposal->price_double ?? 0,
+                    default => 0,
+                };
+
+                return [
+                    'code' => $code,
+                    'occupancy' => $occupancy,
+                    'hpp' => (float) ($room['hpp'] ?? 0),
+                    'margin' => (float) ($room['margin'] ?? 0),
+                    'margin_percent' => (float) (
+                        $room['margin_percent']
+                        ?? ($hpp->gross_margin_percent ?? 0)
+                    ),
+                    'publish_price' => (float) (
+                        $room['publish_price']
+                        ?? $fallbackPublish
+                    ),
+                    'total_cost' => (float) ($room['total_cost'] ?? 0),
+                    'paid_pax' => (int) ($room['paid_pax'] ?? 0),
+                    'hpp_raw' => (float) ($room['hpp_raw'] ?? 0),
+                    'components' => $room['components'] ?? [],
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     private function extractHotels(array $hotels, string $destination): string

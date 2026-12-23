@@ -1,282 +1,196 @@
 @extends('layouts.app')
 
 @section('title', 'Pengajuan HPP')
-@section('breadcrumb', 'Pengendalian / Persetujuan Direktur / Pengajuan HPP')
+@section('breadcrumb', 'Produk / Pengajuan HPP')
 
 @section('content')
     @php
         $activeStatus = request('status', '');
 
         $statusMap = [
-            'pending' => [
-                'label' => 'Menunggu Direktur',
-                'badge' => 'bg-amber-50 text-amber-800 border-amber-200',
-            ],
-            'approved' => [
-                'label' => 'Disetujui',
-                'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            ],
-            'revision' => [
-                'label' => 'Perlu Revisi',
-                'badge' => 'bg-orange-50 text-orange-800 border-orange-200',
-            ],
-            'rejected' => [
-                'label' => 'Ditolak',
-                'badge' => 'bg-red-50 text-red-700 border-red-200',
-            ],
+            'pending' => ['label' => 'Menunggu Direktur', 'badge' => 'bg-amber-50 text-amber-800'],
+            'approved' => ['label' => 'Disetujui', 'badge' => 'bg-emerald-50 text-emerald-700'],
+            'revision' => ['label' => 'Perlu Revisi', 'badge' => 'bg-orange-50 text-orange-800'],
+            'rejected' => ['label' => 'Ditolak', 'badge' => 'bg-red-50 text-red-700'],
         ];
 
         $tabs = [
+            'all' => 'Semua',
             'pending' => 'Menunggu Direktur',
             'approved' => 'Disetujui',
             'revision' => 'Revisi',
             'rejected' => 'Ditolak',
         ];
 
-        $buildStatusUrl = fn ($status) => route(
-            'products.approvals.index',
-            array_filter(
-                array_merge(request()->except('page'), [
-                    'status' => $activeStatus === $status ? null : $status,
-                ]),
-                fn ($value) => $value !== null && $value !== ''
-            )
-        );
+        $buildStatusUrl = fn ($status) => route('products.approvals.index', array_filter(
+            array_merge(request()->except('page'), ['status' => $status === 'all' ? null : $status]),
+            fn ($value) => $value !== null && $value !== ''
+        ));
 
-        $hasFilter = $activeStatus !== ''
-            || request()->filled('q')
-            || request()->filled('category');
+        $hasFilter = $activeStatus !== '' || request()->filled('q') || request()->filled('category');
+
+        $cols = 'lg:grid-cols-[minmax(0,4fr)_minmax(0,2fr)_5rem_minmax(0,1.5fr)_10rem_4.5rem]';
+
+        $iconBtn = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#033835]';
     @endphp
 
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-[#0f2422] tracking-tight">
-            Pengajuan HPP
-        </h1>
-        <p class="text-sm text-[#58706d] mt-0.5">
-            Periksa, evaluasi, dan berikan persetujuan terhadap perhitungan harga pokok produk.
-        </p>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-[#0f2422] sm:text-2xl">Pengajuan HPP</h1>
+            <p class="text-sm text-[#58706d]">Periksa, evaluasi, dan berikan persetujuan terhadap perhitungan harga pokok produk.</p>
+        </div>
     </div>
 
     @if (session('success'))
-        <div class="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">
+        <div role="status" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
             {{ session('success') }}
         </div>
     @endif
 
     @if (session('error'))
-        <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+        <div role="alert" class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             {{ session('error') }}
         </div>
     @endif
 
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div class="flex flex-wrap gap-1.5">
+    <div class="overflow-hidden rounded-xl border border-[#dce8e5] bg-white shadow-sm">
+        <nav class="flex gap-1 overflow-x-auto border-b border-[#eaf1ef] px-2 pt-1">
             @foreach ($tabs as $key => $label)
                 @php
-                    $activeTab = $activeStatus === $key;
+                    $active = ($activeStatus === '' && $key === 'all') || $activeStatus === $key;
                 @endphp
 
                 <a href="{{ $buildStatusUrl($key) }}"
-                   class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ $activeTab ? 'bg-[#033835] text-white border-[#033835]' : 'bg-white text-[#4d6b68] border-[#dce8e5] hover:bg-[#f3f7f6]' }}">
+                   @if ($active) aria-current="page" @endif
+                   class="flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 text-xs font-semibold transition {{ $active ? 'border-[#033835] text-[#033835]' : 'border-transparent text-[#6a827f] hover:text-[#0f2422]' }}">
                     {{ $label }}
+                    <span class="rounded-full px-1.5 text-[11px] {{ $active ? 'bg-[#033835] text-white' : 'bg-[#f3f7f6] text-[#4d6b68]' }}">
+                        {{ $counts[$key] ?? 0 }}
+                    </span>
                 </a>
             @endforeach
-        </div>
+        </nav>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <form method="GET"
-                  action="{{ route('products.approvals.index') }}"
-                  class="flex flex-wrap items-center gap-2">
+        <form method="GET" action="{{ route('products.approvals.index') }}" class="flex flex-wrap gap-2 border-b border-[#eaf1ef] p-2.5">
+            @if ($activeStatus && $activeStatus !== 'all')
+                <input type="hidden" name="status" value="{{ $activeStatus }}">
+            @endif
 
-                @if ($activeStatus)
-                    <input type="hidden" name="status" value="{{ $activeStatus }}">
-                @endif
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari kode atau nama produk" aria-label="Cari pengajuan HPP"
+                   class="min-w-0 flex-1 rounded-lg border border-[#dce8e5] bg-[#f9fcfb] px-3 py-1.5 text-sm focus:border-[#033835] focus:bg-white focus:outline-none sm:max-w-sm">
 
-                <input type="text"
-                       name="q"
-                       value="{{ request('q') }}"
-                       placeholder="Cari kode / nama produk..."
-                       class="rounded-lg border border-[#cadbd7] bg-white px-3 py-1.5 text-sm text-[#0f2422] focus:outline-none focus:border-[#033835]">
+            <select name="category" aria-label="Filter kategori"
+                    class="min-w-0 rounded-lg border border-[#dce8e5] bg-[#f9fcfb] px-3 py-1.5 text-sm text-[#4d6b68] focus:border-[#033835] focus:outline-none">
+                <option value="">Semua kategori</option>
+                @foreach ($categories ?? [] as $category)
+                    <option value="{{ $category }}" @selected(request('category') === $category)>
+                        {{ $category }}
+                    </option>
+                @endforeach
+            </select>
 
-                <select name="category"
-                        class="rounded-lg border border-[#cadbd7] bg-white px-3 py-1.5 text-sm text-[#0f2422] focus:outline-none focus:border-[#033835]">
-                    <option value="">Semua kategori</option>
-                    @foreach ($categories ?? [] as $category)
-                        <option value="{{ $category }}" @selected(request('category') === $category)>
-                            {{ $category }}
-                        </option>
-                    @endforeach
-                </select>
-
-                <button type="submit"
-                        class="px-3 py-1.5 rounded-lg border border-[#cadbd7] bg-[#f3f7f6] text-xs font-medium text-[#0f2422] hover:bg-[#e6efed]">
-                    Filter
-                </button>
-            </form>
+            <button type="submit" class="rounded-lg border border-[#cadbd7] px-3 py-1.5 text-xs font-semibold text-[#0f2422] hover:bg-[#f3f7f6]">
+                Cari
+            </button>
 
             @if ($hasFilter)
-                <a href="{{ route('products.approvals.index') }}"
-                   class="px-3 py-1.5 rounded-lg border border-[#cadbd7] bg-white text-xs font-medium text-[#4d6b68] hover:bg-[#f3f7f6]">
+                <a href="{{ route('products.approvals.index') }}" class="rounded-lg border border-[#cadbd7] px-3 py-1.5 text-xs font-semibold text-[#4d6b68] hover:bg-[#f3f7f6]">
                     Reset
                 </a>
             @endif
+        </form>
+
+        <div class="hidden gap-3 bg-[#f3f7f6] px-4 py-2 text-xs font-semibold text-[#4d6b68] lg:grid {{ $cols }}">
+            <span>Kode & Paket</span>
+            <span>Keberangkatan</span>
+            <span>Pax</span>
+            <span>HPP / Pax</span>
+            <span>Status</span>
+            <span class="text-right">Aksi</span>
         </div>
+
+        <ul class="divide-y divide-[#eaf1ef]">
+            @forelse ($proposals as $item)
+                @php
+                    $rawStatus = $item->status ?? 'pending';
+                    $badge = $statusMap[$rawStatus] ?? [
+                        'label' => ucfirst(str_replace('_', ' ', $rawStatus)),
+                        'badge' => 'bg-slate-100 text-slate-700',
+                    ];
+
+                    $pax = $item->quota ?? 0;
+                    $estimatedHpp = $item->hpp_per_pax ?? 0;
+                @endphp
+
+                <li class="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 hover:bg-[#f9fcfb] {{ $cols }}">
+                    <div class="col-span-2 min-w-0 lg:col-span-1">
+                        <span class="font-mono text-[11px] text-[#6a827f]">{{ $item->code }}</span>
+                        <p class="break-words text-sm font-semibold leading-snug text-[#0f2422]">{{ $item->title }}</p>
+                        <p class="text-xs text-[#6a827f]">
+                            {{ $item->category ?? '-' }} &bull; {{ $item->duration_days ?? 0 }} hari
+                        </p>
+                    </div>
+
+                    <div class="col-span-2 min-w-0 text-xs text-[#4d6b68] lg:col-span-1">
+                        <p class="font-medium text-[#0f2422]">
+                            {{ $item->airline ?: '-' }}
+                            @if ($item->flight_code)
+                                <span class="ml-1 font-mono text-[11px] font-normal text-[#6a827f]">{{ $item->flight_code }}</span>
+                            @endif
+                        </p>
+
+                        <p class="break-words">
+                            {{ $item->departure_city ?? '-' }} &rarr; {{ $item->arrival_city ?? '-' }}
+                        </p>
+
+                        <p class="text-[11px] text-[#6a827f]">
+                            {{ $item->departure_date ? \Illuminate\Support\Carbon::parse($item->departure_date)->format('d M Y') : '-' }}
+                        </p>
+                    </div>
+
+                    <div class="text-xs font-semibold text-[#033835]">
+                        <span class="text-[10px] font-normal text-[#6a827f] lg:hidden">Pax: </span>
+                        {{ number_format($pax) }} pax
+                    </div>
+
+                    <div class="whitespace-nowrap text-xs font-semibold text-[#033835]">
+                        <span class="font-normal text-[#6a827f] lg:hidden">HPP / Pax: </span>
+                        Rp {{ number_format($estimatedHpp, 0, ',', '.') }}
+                    </div>
+
+                    <div class="justify-self-end lg:justify-self-start">
+                        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium {{ $badge['badge'] }}">
+                            <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                            {{ $badge['label'] }}
+                        </span>
+                    </div>
+
+                    <div class="col-span-2 flex items-center justify-end gap-1 lg:col-span-1">
+                        <a href="{{ route('products.approvals.show', $item->id) }}"
+                           title="Detail Pengajuan"
+                           aria-label="Detail Pengajuan"
+                           class="{{ $iconBtn }} bg-[#033835] text-white hover:bg-[#054e4a]">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+                            </svg>
+                        </a>
+                    </div>
+                </li>
+            @empty
+                <li class="px-4 py-10 text-center text-sm text-[#6a827f]">
+                    @if ($hasFilter)
+                        Tidak ada pengajuan yang cocok.
+                        <a href="{{ route('products.approvals.index') }}" class="font-semibold text-[#033835] underline">Reset filter</a>
+                    @else
+                        Belum ada pengajuan HPP. Pengajuan yang menunggu persetujuan direktur akan muncul di sini.
+                    @endif
+                </li>
+            @endforelse
+        </ul>
     </div>
 
-    <div class="bg-white rounded-xl border border-[#dce8e5] overflow-x-auto">
-        <table class="w-full text-sm text-left">
-            <thead class="bg-[#f3f7f6] text-[#4d6b68] text-xs uppercase border-b border-[#dce8e5]">
-                <tr>
-                    <th class="px-4 py-3 w-12">No</th>
-                    <th class="px-4 py-3 min-w-64">Kode & Paket</th>
-                    <th class="px-4 py-3">Kategori</th>
-                    <th class="px-4 py-3">Keberangkatan</th>
-                    <th class="px-4 py-3 text-center">Pax</th>
-                    <th class="px-4 py-3 text-right">HPP / Pax</th>
-                    <th class="px-4 py-3">Status</th>
-                    <th class="px-4 py-3 text-right">Aksi</th>
-                </tr>
-            </thead>
-
-            <tbody class="divide-y divide-[#eaf1ef]">
-                @forelse ($proposals as $item)
-                    @php
-                        $rawStatus = $item->status ?? 'pending';
-
-                        $badge = $statusMap[$rawStatus] ?? [
-                            'label' => ucfirst((string) $rawStatus),
-                            'badge' => 'bg-slate-100 text-slate-700 border-slate-200',
-                        ];
-
-                        $rowNumber = $proposals->firstItem()
-                            ? $proposals->firstItem() + $loop->index
-                            : $loop->iteration;
-
-                        $pax = $item->quota ?? 0;
-                        $estimatedHpp = $item->hpp_per_pax ?? 0;
-                    @endphp
-
-                    <tr class="hover:bg-[#f9fcfb] align-top">
-                        <td class="px-4 py-3 text-xs text-[#6a827f]">
-                            {{ $rowNumber }}
-                        </td>
-
-                        <td class="px-4 py-3 min-w-64 max-w-96">
-                            <span class="font-mono text-[11px] text-[#033835]">
-                                {{ $item->code }}
-                            </span>
-
-                            <p class="font-semibold text-[#0f2422] break-words">
-                                {{ $item->title }}
-                            </p>
-                        </td>
-
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span class="px-2.5 py-0.5 rounded-full bg-[#f3f7f6] border border-[#dce8e5] text-xs font-medium text-[#4d6b68]">
-                                {{ $item->category ?? '-' }}
-                            </span>
-                        </td>
-
-                        <td class="px-4 py-3 text-xs text-[#4d6b68] whitespace-nowrap">
-                            <p class="font-medium text-[#0f2422]">
-                                {{ $item->departure_date
-                                    ? \Illuminate\Support\Carbon::parse($item->departure_date)->format('d M Y')
-                                    : '-' }}
-                            </p>
-                            <p>
-                                {{ $item->departure_city ?? '-' }}
-                            </p>
-                        </td>
-
-                        <td class="px-4 py-3 text-center text-xs whitespace-nowrap">
-                            <span class="font-semibold text-[#033835]">
-                                {{ number_format($pax) }} pax
-                            </span>
-                        </td>
-
-                        <td class="px-4 py-3 text-right text-xs whitespace-nowrap">
-                            <span class="font-semibold text-[#033835]">
-                                Rp {{ number_format($estimatedHpp, 0, ',', '.') }}
-                            </span>
-                        </td>
-
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span class="inline-flex px-2.5 py-0.5 rounded-full border text-xs font-medium {{ $badge['badge'] }}">
-                                {{ $badge['label'] }}
-                            </span>
-                        </td>
-
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <div class="flex items-center justify-end gap-2">
-                                <a href="{{ route('products.approvals.show', $item->id) }}"
-                                   title="Detail Pengajuan"
-                                   class="inline-flex items-center justify-center rounded-lg p-2 bg-[#033835] text-white hover:bg-[#054e4a] shadow-sm">
-                                    <svg class="w-4 h-4"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="2"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
-                                        <path stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
-                                    </svg>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="8" class="px-4 py-10 text-center text-[#6a827f]">
-                            <div class="flex flex-col items-center">
-                                <svg class="w-10 h-10 mb-2 text-[#a8bfba]"
-                                     fill="none"
-                                     stroke="currentColor"
-                                     stroke-width="1.5"
-                                     viewBox="0 0 24 24">
-                                    <path stroke-linecap="round"
-                                          stroke-linejoin="round"
-                                          d="M9 13h6m-6 4h6m2 4H7a2 2 0 01-2-2V5a2 2 0 012-2h6l6 6v10a2 2 0 01-2 2z"/>
-                                </svg>
-
-                                <p class="font-semibold text-[#0f2422]">
-                                    Belum ada pengajuan HPP
-                                </p>
-
-                                <p class="text-xs mt-1">
-                                    @if ($hasFilter)
-                                        Tidak ada data yang cocok dengan filter yang dipilih.
-                                    @else
-                                        Pengajuan yang menunggu persetujuan direktur akan muncul di sini.
-                                    @endif
-                                </p>
-                            </div>
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="mt-3">
+        {{ $proposals->withQueryString()->links() }}
     </div>
-
-    @if ($proposals->total() > 0)
-        <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
-            <p class="text-xs text-[#6a827f]">
-                Menampilkan
-                <span class="font-semibold text-[#0f2422]">
-                    {{ $proposals->firstItem() }}–{{ $proposals->lastItem() }}
-                </span>
-                dari
-                <span class="font-semibold text-[#0f2422]">
-                    {{ $proposals->total() }}
-                </span>
-                data
-            </p>
-
-            <div>
-                {{ $proposals->withQueryString()->links() }}
-            </div>
-        </div>
-    @endif
 @endsection
