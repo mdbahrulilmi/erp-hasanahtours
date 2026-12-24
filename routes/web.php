@@ -13,7 +13,8 @@ use App\Http\Controllers\Product\ProductCatalogController;
 use App\Http\Controllers\Product\ProductDepartureController;
 use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\Customer\JamaahController;
-use App\Http\Controllers\Payment\PaymentController;
+use App\Http\Controllers\Finance\PaymentController;
+use App\Http\Controllers\Finance\VerificationController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'index'])->name('login');
@@ -153,13 +154,25 @@ Route::middleware('auth')->group(function () {
         });
     });
 
-    Route::prefix('payments')->name('payments.')->controller(PaymentController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::get('/{payment}', 'show')->name('show');
-        Route::patch('/{payment}/verify', 'verify')->name('verify');
-        Route::patch('/{payment}/reject', 'reject')->name('reject');
+    Route::prefix('finances')->name('finances.')->group(function () {
+        Route::prefix('payments')->name('payments.')->controller(PaymentController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create/{type}', 'create')->name('create');
+            Route::get('/create/{type}/{bookingJamaah}', 'createForm')->name('create.form');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{payment}', 'show')->name('show');
+            Route::patch('/{payment}/verify', 'verify')->name('verify');
+            Route::patch('/{payment}/reject', 'reject')->name('reject');
+            Route::get('/verification', 'verification')->name('verification');
+        });
+        Route::prefix('verification')->name('verification.')->controller(VerificationController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{payment}', 'show')->name('show');
+            Route::patch('/{payment}/verify', 'verify')->name('verify');
+            Route::patch('/{payment}/reject', 'reject')->name('reject');
+        });
     });
+
+
 });
 

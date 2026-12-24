@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Detail Booking')
@@ -8,28 +7,27 @@
 @php
     $paidAmount = (float) $booking->paid_amount;
     $totalAmount = (float) $booking->total_amount;
-
-    $paymentLabel = $paidAmount <= 0
-        ? 'Belum Bayar'
-        : ($paidAmount < $totalAmount ? 'Sudah DP' : 'Lunas');
-
-    $paymentClass = $paidAmount <= 0
-        ? 'bg-amber-50 text-amber-700'
-        : ($paidAmount < $totalAmount
-            ? 'bg-sky-50 text-sky-700'
-            : 'bg-emerald-50 text-emerald-700');
-
-    $isCustomer = $paidAmount > 0;
-
-    $customerLabel = $isCustomer
-        ? 'Sudah Jadi Jamaah'
-        : 'Masih Prospek';
-
-    $customerClass = $isCustomer
-        ? 'bg-emerald-50 text-emerald-700'
-        : 'bg-amber-50 text-amber-700';
-
     $booking_jamaahs = $booking->jamaahs ?? collect();
+
+    $hasProspect = $booking_jamaahs->contains(function ($item) {
+        return ($item->jamaah?->status ?? 'prospek') === 'prospek';
+    });
+
+    $paymentLabels = [
+        '-' => 'Belum Bayar',
+        'dp' => 'Sudah DP',
+        'angsuran' => 'Angsuran',
+        'lunas' => 'Lunas',
+        'refund' => 'Refund',
+    ];
+
+    $paymentClasses = [
+        '-' => 'bg-amber-50 text-amber-700',
+        'dp' => 'bg-sky-50 text-sky-700',
+        'angsuran' => 'bg-blue-50 text-blue-700',
+        'lunas' => 'bg-emerald-50 text-emerald-700',
+        'refund' => 'bg-rose-50 text-rose-700',
+    ];
 @endphp
 
 <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -43,19 +41,14 @@
     </a>
 </div>
 
-<div class="mb-4 flex flex-wrap gap-2">
-    <span class="inline-flex rounded-full px-3 py-1.5 text-xs font-bold {{ $customerClass }}">
-        {{ $customerLabel }}
-    </span>
-
-    <span class="inline-flex rounded-full px-3 py-1.5 text-xs font-bold {{ $paymentClass }}">
-        {{ $paymentLabel }}
-    </span>
-</div>
+@if ($hasProspect)
+    <div class="mb-4 inline-flex rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">
+        Masih Ada Prospek
+    </div>
+@endif
 
 <div class="grid gap-4 lg:grid-cols-3">
     <div class="space-y-4 lg:col-span-2">
-
         <div class="rounded-xl border border-[#dce8e5] bg-white p-4 shadow-sm">
             <h2 class="mb-4 font-bold text-[#0f2422]">Informasi Pemesan</h2>
 
@@ -91,21 +84,12 @@
 
                 <div>
                     <p class="text-xs text-[#6a827f]">Tanggal Booking</p>
-                    <p class="font-semibold text-[#0f2422]">
-                        {{ $booking->created_at?->format('d M Y H:i') }}
-                    </p>
+                    <p class="font-semibold text-[#0f2422]">{{ $booking->created_at?->format('d M Y H:i') }}</p>
                 </div>
 
                 <div>
                     <p class="text-xs text-[#6a827f]">Marketing</p>
                     <p class="font-semibold text-[#0f2422]">{{ $booking->marketing_ref ?: '-' }}</p>
-                </div>
-
-                <div>
-                    <p class="text-xs text-[#6a827f]">Status Jamaah</p>
-                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $customerClass }}">
-                        {{ $customerLabel }}
-                    </span>
                 </div>
             </div>
         </div>
@@ -114,7 +98,7 @@
             <div class="mb-4 flex items-center justify-between">
                 <div>
                     <h2 class="font-bold text-[#0f2422]">Daftar Jamaah</h2>
-                    <p class="mt-1 text-xs text-[#6a827f]">Data jamaah yang terdaftar dalam booking ini.</p>
+                    <p class="mt-1 text-xs text-[#6a827f]">Data dan status pembayaran setiap jamaah dalam booking ini.</p>
                 </div>
 
                 <span class="rounded-full bg-[#f3f7f6] px-3 py-1 text-xs font-semibold text-[#033835]">
@@ -123,7 +107,7 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[650px] text-left text-sm">
+                <table class="w-full min-w-[850px] text-left text-sm">
                     <thead class="bg-[#f3f7f6] text-xs text-[#4d6b68]">
                         <tr>
                             <th class="rounded-l-lg px-3 py-3">No.</th>
@@ -131,38 +115,62 @@
                             <th class="px-3 py-3">Nama Jamaah</th>
                             <th class="px-3 py-3">Kategori</th>
                             <th class="px-3 py-3">Jenis Kelamin</th>
-                            <th class="rounded-r-lg px-3 py-3">Tipe Kamar</th>
+                            <th class="px-3 py-3">Tipe Kamar</th>
+                            <th class="px-3 py-3">Status Jamaah</th>
+                            <th class="rounded-r-lg px-3 py-3">Pembayaran</th>
                         </tr>
                     </thead>
 
                     <tbody class="divide-y divide-[#eaf1ef]">
-                        @forelse ($booking_jamaahs as $jamaah)
+                        @forelse ($booking_jamaahs as $item)
+                            @php
+                                $jamaah = $item->jamaah;
+                                $paymentStatus = $jamaah?->payment_status ?? '-';
+                                $customerStatus = $jamaah?->status ?? 'prospek';
+                            @endphp
+
                             <tr>
                                 <td class="px-3 py-3">{{ $loop->iteration }}</td>
 
                                 <td class="px-3 py-3 font-semibold text-[#033835]">
-                                    {{ $jamaah->jamaah->code }}
+                                    {{ $jamaah?->code ?? '-' }}
                                 </td>
 
                                 <td class="px-3 py-3 font-semibold text-[#0f2422]">
-                                    {{ $jamaah->jamaah->name }}
+                                    {{ $jamaah?->name ?? '-' }}
+                                </td>
+
+                                <td class="px-3 py-3">{{ $item->type ?? '-' }}</td>
+
+                                <td class="px-3 py-3">
+                                    {{ $jamaah?->gender === 'L' ? 'Laki-Laki' : ($jamaah?->gender === 'P' ? 'Perempuan' : '-') }}
                                 </td>
 
                                 <td class="px-3 py-3">
-                                    {{ $jamaah->type }}
+                                    {{ $item->room_type ?? $booking->room_type ?? '-' }}
                                 </td>
 
                                 <td class="px-3 py-3">
-                                    {{ $jamaah->jamaah->gender === 'L' ? 'Laki-Laki' : ($jamaah->gender === 'P' ? 'Perempuan' : '-') }}
+                                    @if ($customerStatus === 'prospek')
+                                        <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Prospek</span>
+                                    @elseif ($customerStatus === 'jamaah')
+                                        <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Jamaah</span>
+                                    @elseif ($customerStatus === 'alumni')
+                                        <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">Alumni</span>
+                                    @else
+                                        <span class="text-xs text-[#6a827f]">{{ ucfirst($customerStatus) }}</span>
+                                    @endif
                                 </td>
 
                                 <td class="px-3 py-3">
-                                    {{ $jamaah->room_type ?? $booking->room_type ?? '-' }}
+                                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $paymentClasses[$paymentStatus] ?? 'bg-slate-100 text-slate-700' }}">
+                                        {{ $paymentLabels[$paymentStatus] ?? ucfirst($paymentStatus) }}
+                                    </span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-3 py-8 text-center text-[#6a827f]">
+                                <td colspan="8" class="px-3 py-8 text-center text-[#6a827f]">
                                     Belum ada data jamaah.
                                 </td>
                             </tr>
@@ -181,7 +189,6 @@
     </div>
 
     <div class="space-y-4">
-
         <div class="rounded-xl border border-[#dce8e5] bg-white p-4 shadow-sm">
             <h2 class="mb-3 font-bold text-[#0f2422]">Informasi Paket</h2>
 
@@ -196,7 +203,7 @@
             <div class="mt-4 space-y-2 border-t border-[#eaf1ef] pt-3 text-sm">
                 <div class="flex justify-between gap-3">
                     <span class="text-[#6a827f]">Tipe Kamar</span>
-                    <strong>{{ $booking->room_type }}</strong>
+                    <strong>{{ $booking->room_type ?? '-' }}</strong>
                 </div>
 
                 <div class="flex justify-between gap-3">
@@ -205,9 +212,9 @@
                 </div>
 
                 <div class="flex justify-between gap-3">
-                    <span class="text-[#6a827f]">Status Jamaah</span>
-                    <strong class="{{ $isCustomer ? 'text-emerald-700' : 'text-amber-700' }}">
-                        {{ $isCustomer ? 'Jamaah' : 'Prospek' }}
+                    <span class="text-[#6a827f]">Masih Prospek</span>
+                    <strong class="text-amber-700">
+                        {{ $booking_jamaahs->filter(fn ($item) => ($item->jamaah?->status ?? 'prospek') === 'prospek')->count() }} orang
                     </strong>
                 </div>
             </div>
@@ -216,11 +223,7 @@
         <div class="rounded-xl border border-[#dce8e5] bg-white p-4 shadow-sm">
             <h2 class="mb-3 font-bold text-[#0f2422]">Informasi Pembayaran</h2>
 
-            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $paymentClass }}">
-                {{ $paymentLabel }}
-            </span>
-
-            <div class="mt-4 space-y-3 text-sm">
+            <div class="space-y-3 text-sm">
                 <div class="flex justify-between gap-3">
                     <span class="text-[#6a827f]">Subtotal</span>
                     <strong>Rp {{ number_format($booking->subtotal, 0, ',', '.') }}</strong>

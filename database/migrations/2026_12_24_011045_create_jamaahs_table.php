@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -11,7 +10,6 @@ return new class extends Migration
     {
         Schema::create('jamaahs', function (Blueprint $table) {
             $table->id();
-
             $table->string('code', 50)->unique();
             $table->string('name', 150);
             $table->string('phone', 30)->nullable();
@@ -23,17 +21,14 @@ return new class extends Migration
             $table->string('passport_number', 50)->nullable()->index();
             $table->string('relationship', 50)->nullable();
             $table->text('desc')->nullable();
-
             $table->string('picture_profile')->nullable();
             $table->string('picture_ktp')->nullable();
-
             $table->string('status_berangkat', 30)->default('belum_berangkat');
-            $table->string('status', 30)->default('aktif');
-
+            $table->enum('payment_status', ['-', 'dp', 'angsuran', 'lunas', 'refund'])->default('-');
+            $table->enum('status', ['prospek', 'jamaah', 'alumni'])->default('prospek');
             $table->string('qr_code', 100)->nullable()->unique();
-
             $table->timestamps();
-
+            $table->index('payment_status');
             $table->index('status');
         });
     }

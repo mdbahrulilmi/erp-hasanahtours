@@ -31,7 +31,8 @@
             'label' => 'Keuangan',
             'open_by_default' => false,
             'items' => [
-                ['label' => 'Pembayaran & Piutang', 'route' => 'payments.index', 'icon' => 'dollar'],
+                ['label' => 'Pembayaran', 'route' => 'finances.payments.index', 'icon' => 'dollar'],
+                ['label' => 'Konfirmasi Pembayaran', 'route' => 'finances.verification.index', 'icon' => 'dollar'],
                 ['label' => 'Biaya & Vendor', 'route' => 'finance.vendors', 'icon' => 'swap'],
             ],
         ],

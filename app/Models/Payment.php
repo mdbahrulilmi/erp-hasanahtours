@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Payment extends Model
 {
     protected $fillable = [
-        'booking_id',
+        'booking_jamaah_id',
         'code',
         'payment_type',
         'amount',
@@ -17,10 +18,10 @@ class Payment extends Model
         'proof',
         'paid_at',
         'status',
-        'verified_by',
-        'verified_at',
         'notes',
         'created_by',
+        'verified_by',
+        'verified_at',
     ];
 
     protected function casts(): array
@@ -32,18 +33,18 @@ class Payment extends Model
         ];
     }
 
-    public function booking()
+    public function bookingJamaah(): BelongsTo
     {
-        return $this->belongsTo(Booking::class);
+        return $this->belongsTo(BookingJamaah::class);
     }
 
-    public function verifier()
-    {
-        return $this->belongsTo(User::class, 'verified_by');
-    }
-
-    public function creator()
+    public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 }
