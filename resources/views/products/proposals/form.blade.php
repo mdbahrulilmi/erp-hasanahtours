@@ -197,12 +197,21 @@
     </div>
 
     <template id="hotel_template">
-        <div class="hotel-row grid grid-cols-[minmax(0,1fr)_2.25rem] items-start gap-2 py-2 sm:grid-cols-[9rem_minmax(0,1fr)_2.25rem]">
-            <select data-city aria-label="Kota hotel" class="{{ $input }}"></select>
-            <div class="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                <select data-hotel aria-label="Nama hotel" class="{{ $input }}"></select>
-            </div>
-            <button type="button" data-remove aria-label="Hapus hotel" title="Hapus hotel" class="col-start-2 row-start-1 h-9 rounded-lg text-xl leading-none text-red-600 hover:bg-red-50 sm:col-start-3">&times;</button>
+    <div class="hotel-row grid grid-cols-[minmax(0,1fr)_2.25rem] items-start gap-2 py-3 sm:grid-cols-[9rem_minmax(0,1fr)_2.25rem]">
+        <select data-city aria-label="Kota hotel" class="{{ $input }}"></select>
+
+        <div class="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <select data-hotel aria-label="Nama hotel" class="{{ $input }}"></select>
+            <p data-info class="mt-1 text-xs text-[#6a827f]"></p>
+        </div>
+
+        <button
+            type="button"
+            data-remove
+            aria-label="Hapus hotel"
+            title="Hapus hotel"
+            class="col-start-2 row-start-1 h-9 rounded-lg text-xl leading-none text-red-600 hover:bg-red-50 sm:col-start-3"
+            >&times;</button>
         </div>
     </template>
 
@@ -211,29 +220,79 @@
             const master = @json($hotelMaster);
             const cityNames = @json(collect($cities ?? [])->pluck('name')->values());
             const saved = @json(array_values($oldHotels));
+
             const rows = document.getElementById('hotel_rows');
             const template = document.getElementById('hotel_template');
             const json = document.getElementById('hotels_json');
+            const addButton = document.getElementById('add_hotel');
 
-            const same = (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase();
-            const allCities = [...new Set([...cityNames, ...master.map(h => h.kota)])];
+            const same = (a, b) =>
+                String(a || '').trim().toLowerCase() ===
+                String(b || '').trim().toLowerCase();
 
-            function fillHotels(row, selectedId) {
-                const city = row.querySelector('[data-city]').value;
-                const select = row.querySelector('[data-hotel]');
-                const list = master.filter(h => city && same(h.kota, city));
-                const empty = !city ? 'Pilih kota dulu'
-                    : list.length ? 'Pilih hotel ' + city
-                    : 'Belum ada hotel di ' + city;
+            const allCities = [
+                ...new Set([
+                    ...cityNames,
+                    ...master.map(h => h.kota)
+                ].filter(Boolean))
+            ];
 
-                select.replaceChildren(
-                    new Option(empty, ''),
-                    ...list.map(h => new Option(h.nama_hotel + (h.bintang ? ' (' + h.bintang + ' bintang)' : ''), h.id))
+            function fillHotels(row, selectedId = '') {
+                const citySelect = row.querySelector('[data-city]');
+                const hotelSelect = row.querySelector('[data-hotel]');
+                const info = row.querySelector('[data-info]');
+
+                const city = citySelect.value;
+
+                const list = master.filter(h => same(h.kota, city));
+
+                hotelSelect.replaceChildren(
+                    new Option(
+                        !city
+                            ? 'Pilih kota terlebih dahulu'
+                            : list.length
+                                ? 'Pilih hotel ' + city
+                                : 'Belum ada hotel di ' + city,
+                        ''
+                    )
                 );
 
-                if (list.some(h => String(h.id) === String(selectedId))) {
-                    select.value = selectedId;
+                list.forEach(hotel => {
+                    const label = hotel.nama_hotel +
+                        (hotel.bintang ? ' (' + hotel.bintang + ' bintang)' : '');
+
+                    hotelSelect.add(new Option(label, hotel.id));
+                });
+
+                if (selectedId && list.some(h => String(h.id) === String(selectedId))) {
+                    hotelSelect.value = String(selectedId);
                 }
+
+                updateInfo(row);
+            }
+
+            function updateInfo(row) {
+                const id = row.querySelector('[data-hotel]').value;
+                const info = row.querySelector('[data-info]');
+
+                const hotel = master.find(h => String(h.id) === String(id));
+
+                if (!hotel) {
+                    info.textContent = '';
+                    return;
+                }
+
+                const details = [];
+
+                if (hotel.jarak) {
+                    details.push('Jarak: ' + hotel.jarak);
+                }
+
+                if (hotel.alamat) {
+                    details.push(hotel.alamat);
+                }
+
+                info.textContent = details.join(' | ');
             }
 
             function sync() {
@@ -241,12 +300,21 @@
 
                 rows.querySelectorAll('.hotel-row').forEach(row => {
                     const id = row.querySelector('[data-hotel]').value;
+
                     const hotel = master.find(h => String(h.id) === String(id));
 
-                    row.querySelector('[data-info]').textContent =
-                        hotel ? 'Jarak: ' + (hotel.jarak || '-') + ' | ' + (hotel.alamat || '') : '';
-
-                    if (hotel) selected.push(hotel);
+                    if (hotel) {
+                        selected.push({
+                            id: hotel.id,
+                            nama_hotel: hotel.nama_hotel,
+                            kota: hotel.kota,
+                            jarak: hotel.jarak,
+                            bintang: hotel.bintang,
+                            alamat: hotel.alamat,
+                            latitude: hotel.latitude,
+                            longitude: hotel.longitude
+                        });
+                    }
                 });
 
                 json.value = JSON.stringify(selected);
@@ -254,59 +322,121 @@
 
             function addRow({ city = '', id = '', fixed = false } = {}) {
                 const row = template.content.firstElementChild.cloneNode(true);
+
                 const citySelect = row.querySelector('[data-city]');
+                const removeButton = row.querySelector('[data-remove]');
 
-                if (!fixed) citySelect.add(new Option('Pilih kota', ''));
-                allCities.forEach(name => citySelect.add(new Option(name, name)));
+                if (!fixed) {
+                    citySelect.add(new Option('Pilih kota', ''));
+                }
 
-                citySelect.value = allCities.find(name => same(name, city)) || '';
-                citySelect.disabled = fixed;
+                allCities.forEach(name => {
+                    citySelect.add(new Option(name, name));
+                });
 
-                if (fixed) row.querySelector('[data-remove]').classList.add('invisible');
+                const selectedCity = allCities.find(name => same(name, city));
+
+                citySelect.value = selectedCity || '';
+
+                if (fixed) {
+                    citySelect.disabled = true;
+                    removeButton.classList.add('invisible');
+                }
 
                 rows.appendChild(row);
+
                 fillHotels(row, id);
             }
 
-            rows.addEventListener('change', event => {
+            rows.addEventListener('change', function (event) {
+                const row = event.target.closest('.hotel-row');
+
+                if (!row) return;
+
                 if (event.target.matches('[data-city]')) {
-                    fillHotels(event.target.closest('.hotel-row'));
+                    fillHotels(row);
+                }
+
+                if (event.target.matches('[data-hotel]')) {
+                    updateInfo(row);
                 }
 
                 sync();
             });
 
-            rows.addEventListener('click', event => {
-                if (!event.target.matches('[data-remove]')) return;
+            rows.addEventListener('click', function (event) {
+                const button = event.target.closest('[data-remove]');
 
-                event.target.closest('.hotel-row').remove();
+                if (!button) return;
+
+                button.closest('.hotel-row').remove();
+
                 sync();
             });
 
-            document.getElementById('add_hotel').addEventListener('click', () => addRow());
+            addButton.addEventListener('click', function () {
+                addRow();
+                sync();
+            });
 
             const extra = [...saved];
 
             ['Makkah', 'Madinah', 'Jeddah'].forEach(city => {
                 const index = extra.findIndex(h => same(h.kota, city));
-                const found = index >= 0 ? extra.splice(index, 1)[0] : null;
 
-                addRow({ city, id: found ? found.id : '', fixed: true });
+                const found = index >= 0
+                    ? extra.splice(index, 1)[0]
+                    : null;
+
+                addRow({
+                    city,
+                    id: found?.id || '',
+                    fixed: true
+                });
             });
 
-            extra.forEach(h => addRow({ city: h.kota, id: h.id }));
+            extra.forEach(hotel => {
+                addRow({
+                    city: hotel.kota || '',
+                    id: hotel.id || ''
+                });
+            });
 
             sync();
 
-            document.getElementById('image').addEventListener('change', event => {
-                const file = event.target.files[0];
+            document.getElementById('image').addEventListener('change', function (event) {
+                const file = event.target.files?.[0];
+
                 const preview = document.getElementById('image_preview');
 
                 if (!file) return;
 
-                preview.src = URL.createObjectURL(file);
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                    alert('Format gambar harus JPG, PNG, atau WebP.');
+
+                    event.target.value = '';
+
+                    return;
+                }
+
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('Ukuran gambar maksimal 2 MB.');
+
+                    event.target.value = '';
+
+                    return;
+                }
+
+                if (preview.dataset.objectUrl) {
+                    URL.revokeObjectURL(preview.dataset.objectUrl);
+                }
+
+                const objectUrl = URL.createObjectURL(file);
+
+                preview.src = objectUrl;
+                preview.dataset.objectUrl = objectUrl;
                 preview.classList.remove('hidden');
             });
         });
-    </script>
+        </script>
 @endsection

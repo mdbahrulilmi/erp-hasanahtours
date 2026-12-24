@@ -11,6 +11,9 @@ use App\Http\Controllers\Product\ProductHppController;
 use App\Http\Controllers\Product\ProductApprovalController;
 use App\Http\Controllers\Product\ProductCatalogController;
 use App\Http\Controllers\Product\ProductDepartureController;
+use App\Http\Controllers\Customer\BookingController;
+use App\Http\Controllers\Customer\JamaahController;
+use App\Http\Controllers\Payment\PaymentController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'index'])->name('login');
@@ -94,6 +97,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/{proposal}', 'update')->name('store');
         });
     });
+
     Route::prefix('products')->name('products.')->group(function () {
         Route::prefix('proposals')->name('proposals.')->controller(ProductProposalController::class)->group(function () {
             Route::get('/', 'index')->name('index');
@@ -132,6 +136,30 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index')->name('index');
         });
 
+    });
+
+    Route::prefix('customers')->name('customers.')->group(function () {
+        Route::prefix('bookings')->name('bookings.')->controller(BookingController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{booking}', 'show')->name('show');
+        });
+        Route::prefix('jamaahs')->name('jamaahs.')->controller(JamaahController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{booking}', 'show')->name('show');
+        });
+    });
+
+    Route::prefix('payments')->name('payments.')->controller(PaymentController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{payment}', 'show')->name('show');
+        Route::patch('/{payment}/verify', 'verify')->name('verify');
+        Route::patch('/{payment}/reject', 'reject')->name('reject');
     });
 });
 

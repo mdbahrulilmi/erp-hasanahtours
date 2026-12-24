@@ -23,15 +23,15 @@
             'label' => 'Penjualan & Jamaah',
             'open_by_default' => false,
             'items' => [
-                ['label' => 'Booking & Pendaftaran', 'route' => 'bookings.index', 'icon' => 'ticket'],
-                ['label' => 'Database Jamaah', 'route' => 'pilgrims.index', 'icon' => 'users'],
+                ['label' => 'Booking', 'route' => 'customers.bookings.index', 'icon' => 'ticket'],
+                ['label' => 'Database Jamaah', 'route' => 'customers.jamaahs.index', 'icon' => 'users'],
             ],
         ],
         [
             'label' => 'Keuangan',
             'open_by_default' => false,
             'items' => [
-                ['label' => 'Pembayaran & Piutang', 'route' => 'finance.payments', 'icon' => 'dollar'],
+                ['label' => 'Pembayaran & Piutang', 'route' => 'payments.index', 'icon' => 'dollar'],
                 ['label' => 'Biaya & Vendor', 'route' => 'finance.vendors', 'icon' => 'swap'],
             ],
         ],
