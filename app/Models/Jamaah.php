@@ -22,6 +22,8 @@ class Jamaah extends Model
         'issued_city',
         'issued_date',
         'region_code',
+        'father_name',
+        'mother_name',
     ];
 
     protected $fillable = [
@@ -41,6 +43,7 @@ class Jamaah extends Model
         'status_berangkat',
         'status',
         'qr_code',
+        'picture_kk',
         ...self::KTP_FIELDS,
     ];
 

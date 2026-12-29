@@ -11,16 +11,19 @@
     $product = $booking?->product;
 
     $documentFields = [
-        'Nama Lengkap' => $data?->name,
-        'NIK' => $data?->nik,
-        'Nomor Telepon' => $data?->phone,
-        'Email' => $data?->email,
-        'Jenis Kelamin' => $data?->gender,
-        'Tempat Lahir' => $data?->birth_place,
-        'Tanggal Lahir' => $data?->birth_date,
-        'Pekerjaan' => $data?->job,
-        'Nomor Paspor' => $data?->passport_number,
-        'Foto KTP' => $data?->picture_ktp,
+    'Nama Lengkap' => $data?->name,
+    'NIK' => $data?->nik,
+    'Nomor Telepon' => $data?->phone,
+    'Email' => $data?->email,
+    'Jenis Kelamin' => $data?->gender,
+    'Tempat Lahir' => $data?->birth_place,
+    'Tanggal Lahir' => $data?->birth_date,
+    'Pekerjaan' => $data?->job,
+    'Nomor Paspor' => $data?->passport_number,
+    'Nama Ayah' => $data?->father_name,
+    'Nama Ibu' => $data?->mother_name,
+    'Foto KTP' => $data?->picture_ktp,
+    'Foto KK' => $data?->picture_kk,
         'Foto Profil' => $data?->picture_profile,
     ];
 
@@ -243,30 +246,41 @@
                 'Kode Jamaah' => $data?->code,
                 'Nama Lengkap' => $data?->name,
                 'NIK' => $data?->nik,
+                'Jenis Kelamin' => ['L' => 'Laki-laki', 'P' => 'Perempuan'][$data?->gender] ?? null,
+                'Tempat Lahir' => $data?->birth_place,
+                'Tanggal Lahir' => $data?->birth_date?->format('d/m/Y'),
+                'Golongan Darah' => $data?->blood_type,
+                'Agama' => $data?->religion,
+                'Status Perkawinan' => $data?->marital_status,
+                'Kewarganegaraan' => $data?->nationality,
+                'Berlaku Hingga' => $data?->valid_until,
+                'Pekerjaan' => $data?->job,
                 'Nomor Telepon' => $data?->phone,
                 'Email' => $data?->email,
-                'Jenis Kelamin' => $data?->gender,
-                'Tempat Lahir' => $data?->birth_place,
-                'Tanggal Lahir' => $data?->birth_date,
-                'Pekerjaan' => $data?->job,
                 'Nomor Paspor' => $data?->passport_number,
-                'Hubungan' => $data?->relationship,
+                'Nama Ayah' => $data?->father_name,
+                'Nama Ibu' => $data?->mother_name,
+                'Alamat' => $data?->address,
+                'RT/RW' => $data?->rt_rw,
+                'Kelurahan / Desa' => $data?->village,
+                'Kecamatan' => $data?->district,
+                'Kabupaten / Kota' => $data?->city,
+                'Provinsi' => $data?->province,
+                'Kota Terbit' => $data?->issued_city,
+                'Tanggal Terbit' => $data?->issued_date,
+                'Kode Wilayah' => $data?->region_code,
                 'Status Jamaah' => $data?->status,
                 'Status Keberangkatan' => $data?->status_berangkat,
             ] as $label => $value)
                 <div>
                     <p class="text-xs text-[#80938f]">{{ $label }}</p>
-                    <p class="mt-1 text-sm font-semibold text-[#263d39]">
-                        {{ $value ?: '-' }}
-                    </p>
+                    <p class="mt-1 text-sm font-semibold text-[#263d39]">{{ $value ?: '-' }}</p>
                 </div>
             @endforeach
 
             <div class="sm:col-span-2 xl:col-span-3">
                 <p class="text-xs text-[#80938f]">Deskripsi / Catatan</p>
-                <p class="mt-1 whitespace-pre-line text-sm text-[#263d39]">
-                    {{ $data?->description ?: '-' }}
-                </p>
+                <p class="mt-1 whitespace-pre-line text-sm text-[#263d39]">{{ $data?->desc ?: '-' }}</p>
             </div>
         </div>
     </div>
@@ -297,11 +311,11 @@
             </div>
 
             <div>
-                <p class="mb-2 text-sm font-semibold text-[#263d39]">Foto Profil</p>
-                @if($data?->picture_profile)
-                    <a href="{{ asset('storage/' . $data->picture_profile) }}" target="_blank">
-                        <img src="{{ asset('storage/' . $data->picture_profile) }}"
-                            alt="Foto Profil"
+                <p class="mb-2 text-sm font-semibold text-[#263d39]">Foto KK</p>
+                @if($data?->picture_kk)
+                    <a href="{{ asset('storage/' . $data->picture_kk) }}" target="_blank">
+                        <img src="{{ asset('storage/' . $data->picture_kk) }}"
+                            alt="Foto KK"
                             class="max-h-64 w-full rounded-lg border border-[#dce8e5] object-contain">
                     </a>
                 @else

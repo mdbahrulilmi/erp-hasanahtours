@@ -31,9 +31,8 @@
             'label' => 'Keuangan',
             'open_by_default' => false,
             'items' => [
-                ['label' => 'Pembayaran', 'route' => 'finances.payments.index', 'icon' => 'dollar'],
-                ['label' => 'Konfirmasi Pembayaran', 'route' => 'finances.verification.index', 'icon' => 'dollar'],
-                ['label' => 'Biaya & Vendor', 'route' => 'finance.vendors', 'icon' => 'swap'],
+                ['label' => 'Pembayaran', 'route' => 'finances.payments.index', 'icon' => 'wallet'],
+                ['label' => 'Konfirmasi Pembayaran', 'route' => 'finances.verification.index', 'icon' => 'circle-check'],
             ],
         ],
         [
@@ -271,6 +270,16 @@
                                         @break
                                     @case('hpp')
                                         <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>
+                                        @break
+                                    @case('wallet')
+                                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                                        <path d="M3 8h18"/>
+                                        <path d="M16 14h2"/>
+                                        @break
+
+                                    @case('circle-check')
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <path d="m8 12 2.5 2.5L16 9"/>
                                         @break
                                     @default
                                         <circle cx="12" cy="12" r="3"/>

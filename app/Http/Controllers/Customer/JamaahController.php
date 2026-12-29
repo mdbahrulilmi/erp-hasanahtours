@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\BookingJamaah;
+use App\Models\Jamaah;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
-use App\Models\Payment;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-use App\Models\Jamaah;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class JamaahController extends Controller
 {
@@ -23,22 +21,10 @@ class JamaahController extends Controller
         $paymentSummary = DB::table('payments')
             ->select('booking_jamaah_id')
             ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN payment_type IN ('dp', 'cicilan', 'pelunasan')
-                        THEN amount
-                        ELSE 0
-                    END
-                ) AS total_pembayaran
+                SUM(CASE WHEN payment_type IN ('dp', 'cicilan', 'pelunasan') THEN amount ELSE 0 END) AS total_pembayaran
             ")
             ->selectRaw("
-                SUM(
-                    CASE
-                        WHEN payment_type = 'refund'
-                        THEN amount
-                        ELSE 0
-                    END
-                ) AS total_refund
+                SUM(CASE WHEN payment_type = 'refund' THEN amount ELSE 0 END) AS total_refund
             ")
             ->where('status', 'verified')
             ->groupBy('booking_jamaah_id');
@@ -51,24 +37,12 @@ class JamaahController extends Controller
                 'booking_jamaahs.type',
                 'booking_jamaahs.status',
             ])
-            ->leftJoinSub(
-                $paymentSummary,
-                'payment_summary',
-                function ($join) {
-                    $join->on(
-                        'payment_summary.booking_jamaah_id',
-                        '=',
-                        'booking_jamaahs.id'
-                    );
-                }
-            )
+            ->leftJoinSub($paymentSummary, 'payment_summary', function ($join) {
+                $join->on('payment_summary.booking_jamaah_id', '=', 'booking_jamaahs.id');
+            })
             ->addSelect([
-                'total_pembayaran' => DB::raw(
-                    'COALESCE(payment_summary.total_pembayaran, 0)'
-                ),
-                'total_refund' => DB::raw(
-                    'COALESCE(payment_summary.total_refund, 0)'
-                ),
+                'total_pembayaran' => DB::raw('COALESCE(payment_summary.total_pembayaran, 0)'),
+                'total_refund' => DB::raw('COALESCE(payment_summary.total_refund, 0)'),
             ])
             ->with([
                 'jamaah:id,code,name,phone,gender',
@@ -92,8 +66,12 @@ class JamaahController extends Controller
 
         $statusQuery = clone $query;
 
-        $statusQuery
-            ->join('bookings as status_bookings', 'status_bookings.id', '=', 'booking_jamaahs.booking_id');
+        $statusQuery->join(
+            'bookings as status_bookings',
+            'status_bookings.id',
+            '=',
+            'booking_jamaahs.booking_id'
+        );
 
         $paidExpression = '(
             COALESCE(payment_summary.total_pembayaran, 0)
@@ -185,9 +163,7 @@ class JamaahController extends Controller
         $totalPaid = max(0, $totalPembayaran - $totalRefund);
 
         $booking = $jamaah->booking;
-
         $totalTagihan = (float) ($booking?->total_amount ?? 0);
-
         $sisaTagihan = max(0, $totalTagihan - $totalPaid);
 
         $paymentStatus = match (true) {
@@ -219,7 +195,7 @@ class JamaahController extends Controller
             abort(404, 'Data jamaah tidak ditemukan.');
         }
 
-        return view('customers.jamaahs.documents', compact('jamaah'));
+        return view('customers.jamaahs.edit', compact('jamaah'));
     }
 
     public function updateDocuments(Request $request, int $id)
@@ -233,52 +209,113 @@ class JamaahController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'nik' => ['nullable', 'digits:16'],
-            'gender' => ['nullable', 'in:L,P'],
-            'birth_place' => ['nullable', 'string', 'max:100'],
-            'birth_date' => ['nullable', 'date'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'job' => ['nullable', 'string', 'max:100'],
-            'passport_number' => ['nullable', 'string', 'max:50'],
-            'relationship' => ['nullable', 'string', 'max:50'],
+            'nik' => ['required', 'digits:16'],
+            'gender' => ['required', 'in:L,P'],
+            'birth_place' => ['required', 'string', 'max:100'],
+            'birth_date' => ['required', 'date'],
+            'phone' => ['required', 'string', 'max:30'],
+            'email' => ['required', 'email', 'max:255'],
+            'job' => ['required', 'string', 'max:100'],
+            'passport_number' => ['required', 'string', 'max:50'],
             'desc' => ['nullable', 'string'],
-            'picture_ktp' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
-            'picture_profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
-            ...array_fill_keys(Jamaah::KTP_FIELDS, ['nullable', 'string', 'max:255']),
+
+            'picture_ktp' => [
+                $jamaah->picture_ktp ? 'nullable' : 'required',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:5120',
+            ],
+
+            'picture_profile' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:5120',
+            ],
+
+            'picture_kk' => [
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf',
+                'max:5120',
+            ],
+
+            ...array_fill_keys(
+                Jamaah::KTP_FIELDS,
+                ['nullable', 'string', 'max:255']
+            ),
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'nik.required' => 'NIK wajib diisi.',
+            'nik.digits' => 'NIK harus terdiri dari 16 digit.',
+            'gender.required' => 'Jenis kelamin wajib dipilih.',
+            'birth_place.required' => 'Tempat lahir wajib diisi.',
+            'birth_date.required' => 'Tanggal lahir wajib diisi.',
+            'phone.required' => 'Nomor telepon wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'job.required' => 'Pekerjaan wajib diisi.',
+            'passport_number.required' => 'Nomor paspor wajib diisi.',
+            'picture_ktp.required' => 'Foto KTP wajib diunggah.',
+            'picture_ktp.image' => 'File KTP harus berupa gambar.',
+            'picture_ktp.mimes' => 'Foto KTP harus JPG, JPEG, atau PNG.',
+            'picture_ktp.max' => 'Ukuran foto KTP maksimal 5 MB.',
+            'picture_profile.image' => 'Foto profil harus berupa gambar.',
+            'picture_profile.mimes' => 'Foto profil harus JPG, JPEG, atau PNG.',
+            'picture_profile.max' => 'Ukuran foto profil maksimal 5 MB.',
+            'picture_kk.mimes' => 'KK harus berupa JPG, JPEG, PNG, atau PDF.',
+            'picture_kk.max' => 'Ukuran KK maksimal 5 MB.',
         ]);
 
-        // Semua input teks; file diproses terpisah
-        $data = collect($validated)->except(['picture_ktp', 'picture_profile'])->all();
+        $data = collect($validated)
+            ->except([
+                'picture_ktp',
+                'picture_profile',
+                'picture_kk',
+            ])
+            ->all();
 
         $oldFiles = [];
         $newFiles = [];
 
         try {
-            foreach (['picture_ktp' => 'jamaahs/ktp', 'picture_profile' => 'jamaahs/profile'] as $field => $folder) {
-                if ($request->hasFile($field)) {
-                    $path = $request->file($field)->store($folder, 'public');
+            foreach ([
+                'picture_ktp' => 'jamaahs/ktp',
+                'picture_profile' => 'jamaahs/profile',
+                'picture_kk' => 'jamaahs/kk',
+            ] as $field => $folder) {
+                if (!$request->hasFile($field)) {
+                    continue;
+                }
 
-                    if (!$path) {
-                        throw new \RuntimeException("Gagal menyimpan file {$field}.");
-                    }
+                $path = $request->file($field)->store($folder, 'public');
 
-                    $data[$field] = $newFiles[] = $path;
+                if (!$path) {
+                    throw new \RuntimeException("Gagal menyimpan file {$field}.");
+                }
+
+                $newFiles[] = $path;
+                $data[$field] = $path;
+
+                if ($jamaah->{$field}) {
                     $oldFiles[] = $jamaah->{$field};
                 }
             }
 
-            DB::transaction(fn () => $jamaah->update($data));
+            DB::transaction(function () use ($jamaah, $data) {
+                $jamaah->update($data);
+            });
+
         } catch (\Throwable $e) {
             Storage::disk('public')->delete($newFiles);
+
             report($e);
 
             return back()
                 ->withInput()
-                ->with('error', 'Gagal memperbarui dokumen jamaah.');
+                ->with('error', 'Gagal memperbarui dokumen jamaah: ' . $e->getMessage());
         }
 
-        // File lama dihapus setelah data berhasil tersimpan
         Storage::disk('public')->delete(array_filter($oldFiles));
 
         return redirect()
@@ -292,26 +329,9 @@ class JamaahController extends Controller
             'ktp' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
 
-        /*
-        * Integrasi OCR diletakkan di sini.
-        *
-        * Format respons yang dibutuhkan halaman:
-        * {
-        *   "success": true,
-        *   "data": {
-        *     "name": "NAMA JAMAAH",
-        *     "nik": "1234567890123456",
-        *     "gender": "L",
-        *     "birth_place": "YOGYAKARTA",
-        *     "birth_date": "1990-01-01"
-        *   }
-        * }
-        */
-
         return response()->json([
             'success' => false,
             'message' => 'Layanan OCR belum dikonfigurasi.',
         ], 501);
     }
-
 }
