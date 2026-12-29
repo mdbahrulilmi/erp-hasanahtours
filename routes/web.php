@@ -151,6 +151,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/create', 'create')->name('create');
             Route::post('/', 'store')->name('store');
             Route::get('/{booking}', 'show')->name('show');
+
+            Route::post('/documents/ocr', [JamaahController::class, 'ocr'])->name('ocr');
+            Route::get('/{jamaah}/documents', [JamaahController::class, 'editDocuments'])->name('documents.edit');
+            Route::put('/{jamaah}/documents', [JamaahController::class, 'updateDocuments'])->name('documents.update');
+            Route::post('/documents/debug-ocr', function (\Illuminate\Http\Request $request) {
+                dd(json_decode($request->input('ocr_result'), true));
+            })->name('debug-ocr');
         });
     });
 

@@ -7,6 +7,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Jamaah extends Model
 {
+    public const KTP_FIELDS = [
+        'blood_type',
+        'religion',
+        'marital_status',
+        'nationality',
+        'valid_until',
+        'address',
+        'rt_rw',
+        'village',
+        'district',
+        'city',
+        'province',
+        'issued_city',
+        'issued_date',
+        'region_code',
+    ];
+
     protected $fillable = [
         'code',
         'name',
@@ -14,16 +31,17 @@ class Jamaah extends Model
         'email',
         'job',
         'nik',
+        'birth_place',
         'birth_date',
         'gender',
         'passport_number',
-        'relationship',
         'desc',
         'picture_profile',
         'picture_ktp',
         'status_berangkat',
         'status',
-        'qr_code'
+        'qr_code',
+        ...self::KTP_FIELDS,
     ];
 
     protected function casts(): array

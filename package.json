@@ -15,5 +15,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "@ktp-kit/react": "^0.1.10",
+        "ktp-kit": "^0.4.2"
     }
 }

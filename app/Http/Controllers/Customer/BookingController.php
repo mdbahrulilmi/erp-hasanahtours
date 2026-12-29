@@ -200,6 +200,11 @@ class BookingController extends Controller
                 'string',
                 'max:255',
             ],
+            'marketing_partner_ref' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
             'room_type' => [
                 'required',
                 Rule::in([
@@ -227,6 +232,12 @@ class BookingController extends Controller
                 'required',
                 'string',
                 'max:150',
+            ],
+            'jamaahs.*.phone' => [
+                'required',
+                'string',
+                'min:8',
+                'max:20',
             ],
             'jamaahs.*.gender' => [
                 'required',
@@ -257,6 +268,8 @@ class BookingController extends Controller
             'jamaahs.*.type.required' => 'Tipe jamaah wajib dipilih.',
             'jamaahs.*.type.in' => 'Tipe jamaah tidak valid.',
             'jamaahs.*.name.required' => 'Nama jamaah wajib diisi.',
+            'jamaahs.*.phone.required' => 'Nomor WhatsApp jamaah wajib diisi.',
+            'jamaahs.*.phone.min' => 'Nomor WhatsApp jamaah minimal 8 digit.',
             'jamaahs.*.gender.required' => 'Jenis kelamin jamaah wajib dipilih.',
             'jamaahs.*.gender.in' => 'Jenis kelamin jamaah tidak valid.',
             'notes.max' => 'Catatan maksimal 2000 karakter.',
@@ -272,7 +285,6 @@ class BookingController extends Controller
             ->firstOrFail();
 
         $roomType = $validated['room_type'];
-
         $unitPrice = $this->resolveUnitPrice($product, $roomType);
 
         if ($unitPrice <= 0) {
@@ -282,11 +294,16 @@ class BookingController extends Controller
         }
 
         $jamaahs = collect($validated['jamaahs'])
-            ->map(fn (array $jamaah) => [
-                'type' => $jamaah['type'],
-                'name' => trim($jamaah['name']),
-                'gender' => $jamaah['gender'],
-            ])
+            ->map(function (array $jamaah) {
+                $phone = ltrim(preg_replace('/\D+/', '', $jamaah['phone']) ?? '', '0');
+
+                return [
+                    'type' => $jamaah['type'],
+                    'name' => trim($jamaah['name']),
+                    'phone' => $phone !== '' ? $phone : null,
+                    'gender' => $jamaah['gender'],
+                ];
+            })
             ->values();
 
         $pax = $jamaahs->count();
@@ -305,11 +322,8 @@ class BookingController extends Controller
         $subtotal = $unitPrice * $pax;
         $discount = 0;
         $additional = 0;
-
-        $totalAmount = max(
-            0,
-            $subtotal - $discount + $additional
-        );
+        $totalAmount = max(0, $subtotal - $discount + $additional);
+        $marketingRef = $validated['marketing_ref'] ?? $validated['marketing_partner_ref'] ?? null;
 
         $booking = DB::transaction(function () use (
             $validated,
@@ -318,14 +332,17 @@ class BookingController extends Controller
             $jamaahs,
             $pax,
             $cleanPhone,
+            $marketingRef,
             $subtotal,
             $discount,
             $additional,
             $totalAmount
         ) {
+            $bookingCode = $this->generateBookingCode();
+
             $booking = Booking::create([
                 'product_id' => $product->id,
-                'code' => $this->generateJamaahCode($booking->code, $index + 1),
+                'code' => $bookingCode,
                 'booking_source' => 'internal',
 
                 'customer_name' => trim($validated['customer_name']),
@@ -333,7 +350,7 @@ class BookingController extends Controller
                 'phone_country_code' => $validated['phone_country_code'],
                 'customer_phone' => $cleanPhone,
                 'customer_email' => $validated['customer_email'] ?? null,
-                'marketing_ref' => $validated['marketing_ref'] ?? null,
+                'marketing_ref' => $marketingRef,
 
                 'room_type' => $roomType,
                 'pax' => $pax,
@@ -356,13 +373,14 @@ class BookingController extends Controller
                 'updated_by' => auth()->id(),
             ]);
 
-            foreach ($jamaahs as $jamaah) {
+            foreach ($jamaahs as $index => $jamaah) {
                 $masterJamaah = Jamaah::create([
-                    'code' => $this->generateJamaahCode(),
+                    'code' => $this->generateJamaahCode($booking->code, $index + 1),
                     'name' => $jamaah['name'],
+                    'phone' => $jamaah['phone'],
                     'gender' => $jamaah['gender'],
                     'status_berangkat' => 'belum_berangkat',
-                    'status' => 'aktif',
+                    'status' => 'prospek',
                 ]);
 
                 BookingJamaah::create([
@@ -413,6 +431,4 @@ class BookingController extends Controller
     {
         return 'JM' . substr($bookingCode, 2) . str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
     }
-
 }
-

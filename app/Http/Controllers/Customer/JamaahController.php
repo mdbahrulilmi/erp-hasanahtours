@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use App\Models\Payment;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Models\Jamaah;
+use Illuminate\Support\Facades\Storage;
 
 class JamaahController extends Controller
 {
@@ -205,4 +207,111 @@ class JamaahController extends Controller
             'paymentStatus'
         ));
     }
+
+    public function editDocuments(int $id): View
+    {
+        $jamaah = BookingJamaah::with([
+            'jamaah',
+            'booking.product',
+        ])->findOrFail($id);
+
+        if (!$jamaah->jamaah) {
+            abort(404, 'Data jamaah tidak ditemukan.');
+        }
+
+        return view('customers.jamaahs.documents', compact('jamaah'));
+    }
+
+    public function updateDocuments(Request $request, int $id)
+    {
+        $bookingJamaah = BookingJamaah::with('jamaah')->findOrFail($id);
+        $jamaah = $bookingJamaah->jamaah;
+
+        if (!$jamaah) {
+            abort(404, 'Data jamaah tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'nik' => ['nullable', 'digits:16'],
+            'gender' => ['nullable', 'in:L,P'],
+            'birth_place' => ['nullable', 'string', 'max:100'],
+            'birth_date' => ['nullable', 'date'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'job' => ['nullable', 'string', 'max:100'],
+            'passport_number' => ['nullable', 'string', 'max:50'],
+            'relationship' => ['nullable', 'string', 'max:50'],
+            'desc' => ['nullable', 'string'],
+            'picture_ktp' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'picture_profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            ...array_fill_keys(Jamaah::KTP_FIELDS, ['nullable', 'string', 'max:255']),
+        ]);
+
+        // Semua input teks; file diproses terpisah
+        $data = collect($validated)->except(['picture_ktp', 'picture_profile'])->all();
+
+        $oldFiles = [];
+        $newFiles = [];
+
+        try {
+            foreach (['picture_ktp' => 'jamaahs/ktp', 'picture_profile' => 'jamaahs/profile'] as $field => $folder) {
+                if ($request->hasFile($field)) {
+                    $path = $request->file($field)->store($folder, 'public');
+
+                    if (!$path) {
+                        throw new \RuntimeException("Gagal menyimpan file {$field}.");
+                    }
+
+                    $data[$field] = $newFiles[] = $path;
+                    $oldFiles[] = $jamaah->{$field};
+                }
+            }
+
+            DB::transaction(fn () => $jamaah->update($data));
+        } catch (\Throwable $e) {
+            Storage::disk('public')->delete($newFiles);
+            report($e);
+
+            return back()
+                ->withInput()
+                ->with('error', 'Gagal memperbarui dokumen jamaah.');
+        }
+
+        // File lama dihapus setelah data berhasil tersimpan
+        Storage::disk('public')->delete(array_filter($oldFiles));
+
+        return redirect()
+            ->route('customers.jamaahs.show', $bookingJamaah->id)
+            ->with('success', 'Dokumen dan identitas jamaah berhasil diperbarui.');
+    }
+
+    public function ocr(Request $request)
+    {
+        $request->validate([
+            'ktp' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        /*
+        * Integrasi OCR diletakkan di sini.
+        *
+        * Format respons yang dibutuhkan halaman:
+        * {
+        *   "success": true,
+        *   "data": {
+        *     "name": "NAMA JAMAAH",
+        *     "nik": "1234567890123456",
+        *     "gender": "L",
+        *     "birth_place": "YOGYAKARTA",
+        *     "birth_date": "1990-01-01"
+        *   }
+        * }
+        */
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Layanan OCR belum dikonfigurasi.',
+        ], 501);
+    }
+
 }

@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Pendaftaran Jamaah')
@@ -10,6 +9,7 @@
         [
             'type' => 'Dewasa',
             'name' => '',
+            'phone' => '',
             'gender' => 'L',
         ],
     ]);
@@ -19,6 +19,7 @@
             [
                 'type' => 'Dewasa',
                 'name' => '',
+                'phone' => '',
                 'gender' => 'L',
             ],
         ];
@@ -27,7 +28,7 @@
     $jamaahs = array_slice($jamaahs, 0, 50);
 @endphp
 
-<div class="space-y-6 pb-28">
+<div class="space-y-6">
 
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -41,7 +42,9 @@
 
         <a href="{{ route('customers.bookings.index') }}"
             class="inline-flex items-center justify-center gap-2 rounded-xl border border-[#dce8e5] bg-white px-4 py-2.5 text-sm font-semibold text-[#31534e] transition hover:bg-[#f3f7f6]">
-            <i class="fas fa-arrow-left"></i>
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
             Kembali
         </a>
     </div>
@@ -49,7 +52,9 @@
     @if ($errors->any())
         <div class="rounded-xl border border-red-200 bg-red-50 p-4">
             <div class="flex gap-3">
-                <i class="fas fa-exclamation-circle mt-0.5 text-red-600"></i>
+                <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
                 <div>
                     <p class="text-sm font-semibold text-red-800">
                         Terdapat data yang belum sesuai.
@@ -73,7 +78,9 @@
                 <div class="border-b border-[#e8efed] px-5 py-4 sm:px-6">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3f0] text-[#033835]">
-                            <i class="fas fa-user"></i>
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                            </svg>
                         </div>
                         <div>
                             <h2 class="font-bold text-[#0f2422]">Informasi Pemesan</h2>
@@ -181,7 +188,9 @@
                 <div class="border-b border-[#e8efed] px-5 py-4 sm:px-6">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3f0] text-[#033835]">
-                            <i class="fas fa-kaaba"></i>
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                            </svg>
                         </div>
                         <div>
                             <h2 class="font-bold text-[#0f2422]">Paket dan Tipe Kamar</h2>
@@ -310,7 +319,9 @@
                 <div class="flex flex-col justify-between gap-3 border-b border-[#e8efed] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3f0] text-[#033835]">
-                            <i class="fas fa-users"></i>
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                            </svg>
                         </div>
                         <div>
                             <h2 class="font-bold text-[#0f2422]">Data Jamaah</h2>
@@ -323,7 +334,9 @@
                         id="addJamaah"
                         class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#033835] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#07534d]"
                     >
-                        <i class="fas fa-plus"></i>
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
                         Tambah Jamaah
                     </button>
                 </div>
@@ -351,22 +364,24 @@
                                             {{ $loop->iteration }}
                                         </div>
                                         <div>
-                                            <p class="text-sm font-bold text-[#0f2422]">Jamaah {{ $loop->iteration }}</p>
+                                            <p class="jamaah-title text-sm font-bold text-[#0f2422]">Jamaah {{ $loop->iteration }}</p>
                                             <p class="text-xs text-[#6a827f]">Informasi identitas jamaah</p>
                                         </div>
                                     </div>
 
                                     <button
                                         type="button"
-                                        class="remove-jamaah rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                                        class="remove-jamaah inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
                                         @disabled(count($jamaahs) === 1)
                                     >
-                                        <i class="fas fa-trash-alt mr-1"></i>
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                        </svg>
                                         Hapus
                                     </button>
                                 </div>
 
-                                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                                     <div>
                                         <label class="mb-2 block text-xs font-semibold text-[#294641]">Kategori Jamaah <span class="text-red-500">*</span></label>
                                         <select
@@ -389,6 +404,21 @@
                                             required
                                             maxlength="150"
                                             placeholder="Nama sesuai paspor"
+                                            class="w-full rounded-lg border border-[#dce8e5] px-3 py-2.5 text-sm outline-none focus:border-[#033835]"
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <label class="mb-2 block text-xs font-semibold text-[#294641]">
+                                            Nomor WhatsApp <span class="text-red-500">*</span>
+                                        </label>
+                                        <input
+                                            type="tel"
+                                            name="jamaahs[{{ $index }}][phone]"
+                                            value="{{ $jamaah['phone'] ?? '' }}"
+                                            required
+                                            maxlength="20"
+                                            placeholder="08xxxxxxxxxx"
                                             class="w-full rounded-lg border border-[#dce8e5] px-3 py-2.5 text-sm outline-none focus:border-[#033835]"
                                         >
                                     </div>
@@ -419,7 +449,9 @@
                 <div class="border-b border-[#e8efed] px-5 py-4 sm:px-6">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3f0] text-[#033835]">
-                            <i class="fas fa-sticky-note"></i>
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                            </svg>
                         </div>
                         <div>
                             <h2 class="font-bold text-[#0f2422]">Catatan Pendaftaran</h2>
@@ -442,10 +474,7 @@
                 </div>
             </section>
 
-        </div>
-
-        <div class="fixed bottom-0 left-0 right-0 z-30 border-t border-[#dce8e5] bg-white/95 px-4 py-3 shadow-[0_-5px_20px_rgba(3,56,53,0.06)] backdrop-blur sm:px-6">
-            <div class="mx-auto flex max-w-7xl flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div class="flex flex-col justify-between gap-4 rounded-2xl border border-[#dce8e5] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:px-6">
                 <div>
                     <p class="text-xs text-[#6a827f]">Estimasi Total Pembayaran</p>
                     <p id="totalAmount" class="text-xl font-bold text-[#033835]">Rp 0</p>
@@ -466,11 +495,14 @@
                         class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#033835] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#07534d] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                         @disabled($products->isEmpty())
                     >
-                        <i class="fas fa-save"></i>
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
                         Simpan Pendaftaran
                     </button>
                 </div>
             </div>
+
         </div>
     </form>
 </div>
@@ -481,21 +513,23 @@
             <div class="flex items-center gap-3">
                 <div class="jamaah-number flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaf3f0] text-sm font-bold text-[#033835]"></div>
                 <div>
-                    <p class="text-sm font-bold text-[#0f2422] jamaah-title"></p>
+                    <p class="jamaah-title text-sm font-bold text-[#0f2422]"></p>
                     <p class="text-xs text-[#6a827f]">Informasi identitas jamaah</p>
                 </div>
             </div>
 
             <button
                 type="button"
-                class="remove-jamaah rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                class="remove-jamaah inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
             >
-                <i class="fas fa-trash-alt mr-1"></i>
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
                 Hapus
             </button>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div>
                 <label class="mb-2 block text-xs font-semibold text-[#294641]">Kategori Jamaah <span class="text-red-500">*</span></label>
                 <select name="jamaahs[__INDEX__][type]" required class="w-full rounded-lg border border-[#dce8e5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#033835]">
@@ -508,6 +542,20 @@
             <div>
                 <label class="mb-2 block text-xs font-semibold text-[#294641]">Nama Lengkap <span class="text-red-500">*</span></label>
                 <input type="text" name="jamaahs[__INDEX__][name]" required maxlength="150" placeholder="Nama sesuai paspor" class="w-full rounded-lg border border-[#dce8e5] px-3 py-2.5 text-sm outline-none focus:border-[#033835]">
+            </div>
+
+            <div>
+                <label class="mb-2 block text-xs font-semibold text-[#294641]">
+                    Nomor WhatsApp <span class="text-red-500">*</span>
+                </label>
+                <input
+                    type="tel"
+                    name="jamaahs[__INDEX__][phone]"
+                    required
+                    maxlength="20"
+                    placeholder="08xxxxxxxxxx"
+                    class="w-full rounded-lg border border-[#dce8e5] px-3 py-2.5 text-sm outline-none focus:border-[#033835]"
+                >
             </div>
 
             <div>

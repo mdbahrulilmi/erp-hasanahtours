@@ -9,10 +9,34 @@
     $data = $jamaah->jamaah;
     $booking = $jamaah->booking;
     $product = $booking?->product;
+
+    $documentFields = [
+        'Nama Lengkap' => $data?->name,
+        'NIK' => $data?->nik,
+        'Nomor Telepon' => $data?->phone,
+        'Email' => $data?->email,
+        'Jenis Kelamin' => $data?->gender,
+        'Tempat Lahir' => $data?->birth_place,
+        'Tanggal Lahir' => $data?->birth_date,
+        'Pekerjaan' => $data?->job,
+        'Nomor Paspor' => $data?->passport_number,
+        'Foto KTP' => $data?->picture_ktp,
+        'Foto Profil' => $data?->picture_profile,
+    ];
+
+    $totalFields = count($documentFields);
+    $filledFields = collect($documentFields)->filter(fn ($value) => filled($value))->count();
+    $missingFields = collect($documentFields)->filter(fn ($value) => !filled($value));
+    $completion = $totalFields > 0 ? round(($filledFields / $totalFields) * 100) : 0;
+
+    $documentStatus = $completion >= 100
+        ? 'Lengkap'
+        : ($completion >= 50 ? 'Hampir Lengkap' : 'Belum Lengkap');
 @endphp
 
 <div class="space-y-5">
 
+    {{-- HEADER --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-xl font-bold text-[#0f2422]">Detail Jamaah</h1>
@@ -21,13 +45,19 @@
             </p>
         </div>
 
-        <a href="{{ route('customers.jamaahs.index') }}"
-            class="rounded-lg border border-[#dce8e5] bg-white px-4 py-2.5 text-sm font-semibold text-[#46615d] hover:bg-[#f4f8f7]">
-            Kembali
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('customers.jamaahs.index') }}"
+                class="rounded-lg border border-[#dce8e5] bg-white px-4 py-2.5 text-sm font-semibold text-[#46615d] hover:bg-[#f4f8f7]">
+                Kembali
+            </a>
+            <a href="{{ route('customers.jamaahs.documents.edit', $jamaah->id) }}"
+                class="rounded-lg bg-[#033835] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#054e4a]">
+                {{ $data?->picture_ktp ? 'Edit Dokumen' : 'Lengkapi Dokumen' }}
+            </a>
+        </div>
     </div>
 
-    {{-- HEADER --}}
+    {{-- IDENTITAS JAMAAH --}}
     <div class="rounded-xl border border-[#dce8e5] bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center gap-4">
             <div class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#edf5f3] text-xl font-bold text-[#033835]">
@@ -68,9 +98,108 @@
         </div>
     </div>
 
+    {{-- KELENGKAPAN DOKUMEN --}}
+    @if($completion >= 100)
+        <div class="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 p-5 shadow-sm">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-bold text-emerald-800">
+                    Dokumen Lengkap
+                </h2>
+                <p class="mt-1 text-xs text-emerald-700">
+                    Seluruh data dan dokumen jamaah sudah lengkap.
+                </p>
+            </div>
+        </div>
+    @else
+        <div class="rounded-xl border border-[#dce8e5] bg-white p-5 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#edf5f3] text-[#033835]">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5-3v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/>
+                            </svg>
+                        </div>
+                        <h2 class="font-bold text-[#0f2422]">
+                            Kelengkapan Dokumen Jamaah
+                        </h2>
+                    </div>
+                    <p class="mt-2 text-xs text-[#80938f]">
+                        Pantau kelengkapan identitas dan dokumen jamaah.
+                    </p>
+                </div>
+
+                <div class="text-right">
+                    <p class="text-3xl font-bold text-[#033835]">
+                        {{ $completion }}%
+                    </p>
+                    <span class="text-xs font-semibold
+                        {{ $completion >= 50 ? 'text-amber-600' : 'text-red-500' }}">
+                        {{ $documentStatus }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="mt-5 flex items-center justify-between text-xs">
+                <span class="font-medium text-[#46615d]">Progress pengisian data</span>
+                <span class="font-semibold text-[#033835]">
+                    {{ $filledFields }} / {{ $totalFields }} data
+                </span>
+            </div>
+
+            <div class="mt-2 h-3 overflow-hidden rounded-full bg-[#edf3f1]">
+                <div class="h-full rounded-full transition-all duration-500
+                    {{ $completion >= 50 ? 'bg-amber-500' : 'bg-red-400' }}"
+                    style="width: {{ $completion }}%">
+                </div>
+            </div>
+
+            <div class="mt-5">
+                <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-[#80938f]">
+                    Status Kelengkapan
+                </p>
+
+                <div class="flex flex-wrap gap-2">
+                    @foreach($documentFields as $label => $value)
+                        <span class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium
+                            {{ filled($value)
+                                ? 'border border-emerald-100 bg-emerald-50 text-emerald-700'
+                                : 'border border-red-100 bg-red-50 text-red-600' }}">
+                            @if(filled($value))
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/>
+                                </svg>
+                            @else
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0z"/>
+                                </svg>
+                            @endif
+                            {{ $label }}
+                        </span>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="mt-5 flex flex-col justify-between gap-3 rounded-lg border border-amber-100 bg-amber-50 p-4 sm:flex-row sm:items-center">
+                <div>
+                    <p class="text-sm font-semibold text-amber-800">
+                        Masih ada {{ $missingFields->count() }} data yang belum lengkap
+                    </p>
+                    <p class="mt-1 text-xs leading-relaxed text-amber-700">
+                        {{ $missingFields->keys()->implode(', ') }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- RINGKASAN PEMBAYARAN --}}
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-
         <div class="rounded-xl border border-[#dce8e5] bg-white p-4 shadow-sm">
             <p class="text-sm text-[#6a827f]">Total Tagihan</p>
             <p class="mt-2 text-xl font-bold text-[#033835]">
@@ -98,7 +227,6 @@
                 Rp {{ number_format($sisaTagihan, 0, ',', '.') }}
             </p>
         </div>
-
     </div>
 
     {{-- DATA JAMAAH --}}
@@ -111,7 +239,6 @@
         </div>
 
         <div class="grid grid-cols-1 gap-x-8 gap-y-5 p-5 sm:grid-cols-2 xl:grid-cols-3">
-
             @foreach([
                 'Kode Jamaah' => $data?->code,
                 'Nama Lengkap' => $data?->name,
@@ -154,10 +281,8 @@
         </div>
 
         <div class="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
-
             <div>
                 <p class="mb-2 text-sm font-semibold text-[#263d39]">Foto KTP</p>
-
                 @if($data?->picture_ktp)
                     <a href="{{ asset('storage/' . $data->picture_ktp) }}" target="_blank">
                         <img src="{{ asset('storage/' . $data->picture_ktp) }}"
@@ -173,7 +298,6 @@
 
             <div>
                 <p class="mb-2 text-sm font-semibold text-[#263d39]">Foto Profil</p>
-
                 @if($data?->picture_profile)
                     <a href="{{ asset('storage/' . $data->picture_profile) }}" target="_blank">
                         <img src="{{ asset('storage/' . $data->picture_profile) }}"
@@ -186,7 +310,6 @@
                     </div>
                 @endif
             </div>
-
         </div>
     </div>
 
@@ -200,7 +323,6 @@
         </div>
 
         <div class="grid grid-cols-1 gap-x-8 gap-y-5 p-5 sm:grid-cols-2 xl:grid-cols-3">
-
             @foreach([
                 'Kode Booking' => $booking?->code,
                 'Nama Pendaftar' => $booking?->customer_name,
@@ -236,7 +358,7 @@
                 <div class="flex flex-col gap-4 sm:flex-row">
                     @if($product->image ?? false)
                         <img src="{{ asset('storage/' . $product->image) }}"
-                            alt="{{ $product->name }}"
+                            alt="{{ $product->title ?? 'Produk' }}"
                             class="h-36 w-full rounded-lg object-cover sm:w-52">
                     @endif
 
@@ -268,7 +390,7 @@
                             </div>
 
                             <div>
-                                <p class="text-xs text-[#80938f]">Harga Tipe Kamar</p>
+                                <p class="text-xs text-[#80938f]">Tipe Kamar</p>
                                 <p class="mt-1 text-sm font-semibold text-[#263d39]">
                                     {{ $booking?->room_type ?? '-' }}
                                 </p>
@@ -286,7 +408,6 @@
 
     {{-- RIWAYAT PEMBAYARAN --}}
     <div class="overflow-hidden rounded-xl border border-[#dce8e5] bg-white shadow-sm">
-
         <div class="border-b border-[#e8efed] px-5 py-4">
             <h2 class="font-bold text-[#0f2422]">Riwayat Pembayaran</h2>
             <p class="mt-1 text-xs text-[#80938f]">
@@ -315,15 +436,12 @@
                             <td class="px-4 py-3 text-[#46615d]">
                                 {{ $payment->paid_at?->format('d/m/Y H:i') ?? '-' }}
                             </td>
-
                             <td class="px-4 py-3 font-semibold text-[#033835]">
                                 {{ $payment->code }}
                             </td>
-
                             <td class="px-4 py-3 capitalize text-[#46615d]">
                                 {{ $payment->payment_type }}
                             </td>
-
                             <td class="px-4 py-3 text-[#46615d]">
                                 {{ $payment->payment_method ?? '-' }}
                                 @if($payment->payment_channel)
@@ -332,11 +450,9 @@
                                     </div>
                                 @endif
                             </td>
-
                             <td class="px-4 py-3 font-semibold text-[#0f2422]">
                                 Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}
                             </td>
-
                             <td class="px-4 py-3">
                                 @if($payment->status === 'verified')
                                     <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
@@ -352,11 +468,9 @@
                                     </span>
                                 @endif
                             </td>
-
                             <td class="px-4 py-3 text-[#46615d]">
                                 {{ $payment->verifier?->name ?? '-' }}
                             </td>
-
                             <td class="px-4 py-3">
                                 @if($payment->proof)
                                     <a href="{{ asset('storage/' . $payment->proof) }}"
